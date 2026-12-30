@@ -5,8 +5,17 @@
     if (!r?.ok) throw new Error(r?.error || "扩展已更新，请刷新页面");
     return r.result;
   };
-  const api = (command: string, params: DataRecord = {}) =>
-    call({ lc: "rpc", command, params });
+  const api = (command: string, params: DataRecord = {}) => {
+    const canonical =
+      document
+        .querySelector<HTMLMetaElement>('meta[name="marginway-canonical"]')
+        ?.content?.trim() || "";
+    return call({
+      lc: "rpc",
+      command,
+      params: canonical ? { ...params, canonicalUrl: canonical } : params,
+    });
+  };
   const el = <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     text?: string | null,
@@ -95,6 +104,7 @@
     anchor,
     selected,
     translation = "",
+    sideorb = false,
     close,
     pause,
     resume,
@@ -270,9 +280,48 @@
       "chat-circle-dots",
     );
     discuss.title = "复制上下文，粘贴到 Agent 中继续讨论";
-    footer.append(save, discuss);
+    const sideorbBox = el("div", null, "lc-quote");
+    sideorbBox.hidden = true;
+    const sideorbBody = el("div", "", "lc-text");
+    let lastSideOrbQa = "";
+    const saveReply = button("存入笔记", () =>
+      busy(saveReply, async () => {
+        await api("notes.append", {
+          anchorId: anchor.id,
+          text: lastSideOrbQa,
+          operationId: crypto.randomUUID(),
+        });
+        result.textContent = "SideOrb 回答已存入笔记";
+      }),
+    );
+    sideorbBox.append(sideorbBody, saveReply);
+    const askSideOrb = icon(
+      button("问 SideOrb", () =>
+        busy(askSideOrb, async () => {
+          const target = selectionText || anchor.quote;
+          const q = note.value.trim() || `请结合上下文解释“${target}”`;
+          result.textContent = "正在请 SideOrb 本机大脑解答…";
+          const r = await call({
+            lc: "askSideOrb",
+            question: q,
+            selected: target,
+            context: anchor.context || anchor.quote,
+            title: resource.title,
+            url: resource.url,
+          });
+          lastSideOrbQa = `问 SideOrb：${q}\n${r.answer}`;
+          sideorbBody.textContent = r.answer;
+          sideorbBox.hidden = false;
+          result.textContent = "SideOrb 已回复";
+        }),
+      ),
+      "chat-circle-dots",
+    );
+    askSideOrb.hidden = !sideorb;
+    footer.append(save, discuss, askSideOrb);
     noteSection.append(
       footer,
+      sideorbBox,
       el("div", "复制上下文，粘贴到 Agent 中继续讨论", "lc-agent-hint"),
       result,
     );

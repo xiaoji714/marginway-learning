@@ -2,6 +2,9 @@
   if (globalThis.__lcPage) return;
   globalThis.__lcPage = true;
   const { api, call, el, button, time, all, css, discussionCard } = LC;
+  const bilingual =
+    typeof LC_BILINGUAL !== "undefined" ? LC_BILINGUAL.init() : null;
+  let selectionTimer: ReturnType<typeof setTimeout> | null = null;
   let resource: any = null,
     anchors: any = [],
     translations = new Map(),
@@ -44,10 +47,16 @@
     location.hostname === "www.youtube.com" && location.pathname === "/watch"
       ? new URL(location.href).searchParams.get("v")
       : null;
+  const canonicalUrl = () => {
+    const meta = document
+      .querySelector<HTMLMetaElement>('meta[name="marginway-canonical"]')
+      ?.content?.trim();
+    return meta && /^https?:\/\//.test(meta) ? meta : "";
+  };
   const pageResourceUrl = () =>
     videoId()
       ? `https://www.youtube.com/watch?v=${videoId()}`
-      : location.href.split("#")[0];
+      : canonicalUrl() || location.href.split("#")[0];
   async function ensureResource() {
     const url = pageResourceUrl();
     if (resource && resource.url === url) return resource;
@@ -109,8 +118,10 @@
   function mount() {
     if (!videoId()) {
       host?.remove();
+      bilingual?.mount();
       return;
     }
+    bilingual?.destroy();
     makeRoot();
     if (document.fullscreenElement) {
       host.style.cssText =
@@ -299,6 +310,7 @@
       anchor,
       selected,
       translation: translations.get(anchor.id) || "",
+      sideorb: bilingual?.hasSideOrb() || false,
       pause: () => pause("card"),
       resume: () => resume("card"),
       close: () => {
@@ -384,8 +396,29 @@
     // Capture text and anchor before asynchronous resource lookups or the next caption tick.
     void selected(snapshot, sequence);
   });
+  document.addEventListener("selectionchange", () => {
+    if (!bilingual || videoId() || activeCard) return;
+    if (selectionTimer) clearTimeout(selectionTimer);
+    selectionTimer = setTimeout(() => {
+      const sel = window.getSelection();
+      const text = sel && !sel.isCollapsed ? sel.toString().trim() : "";
+      if (!text || text.length > 2000) {
+        bilingual.setSelectionAction(null);
+        return;
+      }
+      const seq = ++selectionSequence;
+      const snapshot = { composedPath: () => [] as EventTarget[] };
+      bilingual.setSelectionAction(() => void selected(snapshot, seq));
+    }, 250);
+  });
   chrome.runtime.onMessage.addListener((m, sender, respond) => {
     if (m.lc === "ping") {
+      respond({ ok: true });
+      return;
+    }
+    if (m.lc === "toggleBilingual") {
+      bilingual?.mount();
+      void bilingual?.toggle();
       respond({ ok: true });
       return;
     }
@@ -424,6 +457,7 @@
     } catch {
       clearInterval(pageTimer);
       host?.remove();
+      bilingual?.destroy();
       return;
     }
     if (location.href !== currentUrl) {
@@ -447,6 +481,7 @@
       host?.remove();
       host = null;
       root = null;
+      bilingual?.destroy();
       // Background page polling only registers actual video resources.
       // Normal webpages are registered when the user selects content.
       if (videoId())

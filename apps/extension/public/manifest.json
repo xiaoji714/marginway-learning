@@ -16,7 +16,11 @@
   "host_permissions": [
     "https://www.youtube.com/*",
     "https://api.supadata.ai/*",
-    "https://api.deepseek.com/*"
+    "https://api.deepseek.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://translate.googleapis.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
   ],
   "optional_host_permissions": [
     "http://*/*",
@@ -43,10 +47,12 @@
   "content_scripts": [
     {
       "matches": [
-        "https://www.youtube.com/*"
+        "http://*/*",
+        "https://*/*"
       ],
       "js": [
         "common.js",
+        "bilingual.js",
         "page.js"
       ],
       "run_at": "document_idle"
