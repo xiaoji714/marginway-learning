@@ -53,7 +53,7 @@ async function load(fetchCaptions = true) {
     $("status").className = "status";
     $("timeline").replaceChildren();
     $("title").textContent = "打开一个 YouTube 视频，开始学习";
-    $("status").textContent = "首页、搜索和频道页不会自动加入资料库。";
+    $("status").textContent = "首页、搜索和频道页不会自动加入「语境」。";
     return;
   }
   try {
@@ -84,7 +84,7 @@ async function load(fetchCaptions = true) {
   $("title").textContent = resource.title;
   $("title").title = resource.title;
   $("status").className = "status";
-  $("status").textContent = "本机资料库已连接";
+  $("status").textContent = "已连接本机「语境」";
   renderVersion = "";
   if (resource.type === "video" && fetchCaptions) {
     const found = await all("anchors.list", { resourceId: resource.id });

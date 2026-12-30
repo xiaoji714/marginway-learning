@@ -8,7 +8,7 @@ let view = "stats",
 const revealed = new Set<string>();
 const savingReviews = new Set<string>();
 const views: Record<string, string> = {
-  "resources.list": "全部资源",
+  "resources.list": "原文",
   "vocabulary.list": "生词",
   "notes.list": "笔记",
   review: "复习",
@@ -53,7 +53,7 @@ function breadcrumbs() {
   if (!nav) return;
   const list = el("ol");
   const entries: [string, (() => void) | null][] = [
-    ["资料库", () => navigate("stats", true)],
+    ["语境", () => navigate("stats", true)],
     [views[view]!, detailResource ? () => navigate(view) : null],
   ];
   if (detailResource) entries.push([detailResource.title, null]);
@@ -530,7 +530,7 @@ async function render() {
     }
     const grid = el("div", null, "stats-grid");
     for (const [k, label] of [
-      ["resource", "资源"],
+      ["resource", "原文"],
       ["vocabulary", "生词"],
       ["note", "笔记"],
       ["review", "复习次数"],
@@ -766,7 +766,7 @@ async function render() {
       const description =
         item.error ||
         (item.status === "done"
-          ? "结果已保存在资料库。"
+          ? "结果已保存在「语境」。"
           : item.status === "queued"
             ? "正在排队，请保持浏览器开启。"
             : item.status === "running"
@@ -822,7 +822,7 @@ async function render() {
                     ]
                   : [
                       "还没有学习资源",
-                      "打开一个视频或网页，使用语境开始学习。",
+                      "在网页或视频中划词、记笔记，原文就会出现在这里。",
                     ];
     fragment.append(empty(copy[0], copy[1]));
   }
@@ -907,7 +907,7 @@ $("export").onclick = async () => {
     a.download = `marginway-learning-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    $("status").textContent = "备份已导出";
+    $("status").textContent = "备份已导出。请在 SideOrb App「大脑 → 浏览器扩展」选择此文件，手动导入生词和笔记。";
   } catch (e) {
     error(e);
   }

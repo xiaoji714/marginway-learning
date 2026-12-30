@@ -131,14 +131,16 @@ test("library search handles Enter/empty results, exports a backup and reports I
   );
   click(f.w, "设置");
   expect(f.messages.some((m) => m.lc === "options")).toBe(true);
-  click(f.w, "备份导出");
+  click(f.w, "导出备份");
   await tick();
   await tick();
-  expect(f.w.document.querySelector("#status").textContent).toBe("备份已导出");
+  expect(f.w.document.querySelector("#status").textContent).toBe(
+    "备份已导出。请在 SideOrb App「大脑 → 浏览器扩展」选择此文件，手动导入生词和笔记。",
+  );
   expect(f.exports[1]).toMatch(/^marginway-learning-.*\.json$/);
   expect(f.revoked()).toBe("blob:test");
   f.fail("export");
-  click(f.w, "备份导出");
+  click(f.w, "导出备份");
   await tick();
   expect(f.w.document.querySelector("#status").textContent).toBe(
     "simulated failure",
@@ -255,7 +257,7 @@ test("resource editing cancellation, duplicate submit and failed save preserve d
     title: "Original",
   });
   await tick();
-  click(f.w, "全部资源");
+  click(f.w, "原文");
   await tick();
   await tick();
   click(f.w, "编辑资源");
@@ -399,7 +401,7 @@ test("resource details stay current across empty records, deletion and late list
     title: "Empty resource",
   });
   await tick();
-  click(f.w, "全部资源");
+  click(f.w, "原文");
   await tick();
   click(f.w, "查看资源记录");
   await tick();
@@ -430,7 +432,7 @@ test("resource details stay current across empty records, deletion and late list
               resolve({ ok: true, result: { items: [], next: null } })),
         )
       : original(m);
-  click(f.w, "全部资源");
+  click(f.w, "原文");
   click(f.w, "笔记");
   await tick();
   release();
@@ -458,7 +460,7 @@ test("unchanged list notifications preserve DOM, medium activity level and empty
   expect(
     f.w.document.querySelectorAll('.activity-day[data-level="3"]'),
   ).toHaveLength(1);
-  click(f.w, "全部资源");
+  click(f.w, "原文");
   await tick();
   const card = f.w.document.querySelector("article");
   f.notify();
@@ -494,7 +496,7 @@ test("legacy empty fields and video resources retain editing and deletion action
       }));
     return reply;
   };
-  click(f.w, "全部资源");
+  click(f.w, "原文");
   await tick();
   expect(f.w.document.querySelector(".badge").textContent).toBe("视频");
   click(f.w, "编辑资源");
@@ -582,7 +584,7 @@ test("completed job summaries and generic search records have readable fallback 
     "1 段原文",
   );
   expect(f.w.document.querySelector("#content").textContent).toContain(
-    "结果已保存在资料库",
+    "结果已保存在「语境」",
   );
   click(f.w, "搜索");
   await tick();
@@ -621,7 +623,7 @@ test("late record details cannot overwrite a newer list or resource view", async
     "从遇见一个词开始",
   );
   f.w.chrome.runtime.sendMessage = original;
-  click(f.w, "全部资源");
+  click(f.w, "原文");
   await tick();
   delay(r.id);
   click(f.w, "查看资源记录");
@@ -634,7 +636,7 @@ test("late record details cannot overwrite a newer list or resource view", async
     "从遇见一个词开始",
   );
   f.w.chrome.runtime.sendMessage = original;
-  click(f.w, "全部资源");
+  click(f.w, "原文");
   await tick();
   delay(a.id);
   click(f.w, "查看资源记录");

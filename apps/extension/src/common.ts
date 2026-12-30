@@ -53,7 +53,7 @@
       onStatus?.(j.status);
       await new Promise((r) => setTimeout(r, 750));
     }
-    throw new Error("任务仍在执行，可在资料库查看状态");
+    throw new Error("任务仍在执行，可在「语境 → 任务状态」查看进度");
   }
   const isCaption = (a: DataRecord) =>
     a.origin === "import" &&
@@ -67,13 +67,13 @@
   ) {
     const box = el("div", null, "lc-caption-error");
     box.setAttribute("role", "alert");
-    box.style.cssText = "line-height:1.6;overflow-wrap:anywhere;color:#963e32";
+    box.style.cssText = "line-height:1.6;overflow-wrap:anywhere;color:var(--error)";
     box.append(el("strong", "字幕获取失败"), el("p", message));
     const actions = el("div", null, "lc-row");
     actions.style.cssText =
       "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px";
     const copy = button("复制诊断信息", async () => {
-      const text = `Marginway 字幕诊断\n视频：${resource.url}\n阶段：获取原生字幕\n错误：${message}`;
+      const text = `SideOrb 阅读助手 · 字幕诊断\n视频：${resource.url}\n阶段：获取原生字幕\n错误：${message}`;
       copy.textContent = (await clipboard(text, box))
         ? "已复制"
         : "复制失败，请重试";
@@ -82,8 +82,97 @@
     box.append(actions);
     container.replaceChildren(box);
   }
-  const css = `:host{all:initial;font-family:system-ui,-apple-system,sans-serif;color:#183b36;font-size:14px;line-height:1.6}*{box-sizing:border-box}button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid #d0ddd6;border-radius:8px;background:white;color:#24594c;padding:6px 10px}button:hover{background:#edf4ee}button:disabled{opacity:.5;cursor:wait}textarea,input{width:100%;background:white;border:1px solid #c5d4ca;border-radius:8px;padding:9px;color:#183b36}textarea{resize:vertical;min-height:75px}.lc-card{background:#fffef9;border:1px solid #ccdbd1;border-radius:14px;padding:16px;box-shadow:0 12px 50px #152f3429;color:#183b36;font-size:14px;line-height:1.6;max-height:80vh;overflow:auto}.lc-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:8px 0}.lc-muted{color:#637870;font-size:12px}.lc-quote{border-left:3px solid #d4a462;padding:6px 12px;margin:10px 0;white-space:pre-wrap;max-height:130px;overflow:auto}.lc-status{white-space:pre-wrap;font-size:13px}.lc-card button[data-saved="true"]{opacity:1;cursor:default}.lc-primary{background:#24594c!important;color:white!important}.lc-card .lc-head{justify-content:space-between;align-items:flex-start;margin-top:0}.lc-head strong{max-width:calc(100% - 62px);font-size:18px;line-height:1.5;overflow-wrap:anywhere}.lc-head button{flex-shrink:0;font-size:12px;border-color:transparent}.lc-card textarea{margin-top:18px}.lc-card .lc-quote{border-left:2px solid #c8d7c7;background:#f0f3eb;border-radius:0;color:#4d6659;font-size:14px;line-height:1.75}.lc-card .lc-status{padding:10px 0;font-size:14px;line-height:1.75}.lc-card{background:#fcfcf8;border-radius:12px;padding:20px}.lc-card button{min-height:34px}.lc-card button:focus-visible,.lc-card textarea:focus-visible{outline:2px solid #28564a;outline-offset:3px}.lc-label{font-size:11px;letter-spacing:.1em;color:#657a71}.lc-text{white-space:pre-wrap;user-select:text}.lc-error{color:#a44131}
-.lc-definition-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.lc-card .lc-definition-row .lc-word-actions{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-top:8px}.lc-definition-row .lc-primary{font-size:12px}.lc-card [hidden]{display:none!important}.lc-card{padding:16px;background:#fcfcf8;border:1px solid #d8e1dc;border-radius:12px;font-size:14px;line-height:1.6}.lc-card .lc-head{margin:0 0 10px;align-items:center}.lc-head strong{font-size:14px;font-weight:500;color:#60766d}.lc-card button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px}.lc-card .lc-icon{width:16px;height:16px;flex-shrink:0}.lc-card .lc-primary .lc-icon{filter:brightness(0) invert(1)}.lc-word-row{margin:0 0 6px;gap:10px}.lc-word{font-size:30px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}.lc-card .lc-text-button{border-color:transparent;background:transparent;padding:2px 4px;font-size:12px;color:#62796f;min-height:28px}.lc-meaning{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.55;margin-top:8px}.lc-meaning:empty{display:none}.lc-word-actions{margin:12px 0 0;justify-content:space-between}.lc-definition{font-size:19px;font-weight:600;line-height:1.5}.lc-explanation{font-size:12px;color:#647a70;line-height:1.6;margin-top:8px}.lc-word-section{padding-bottom:10px;border-bottom:1px solid #dce4de}.lc-context-section{padding:8px 0 12px;border-bottom:1px solid #dce4de}.lc-context-head{justify-content:space-between;margin:0 0 4px}.lc-card .lc-quote{margin:4px 0 8px;padding:8px 10px;border-left:3px solid #ccd9cf;border-radius:0 7px 7px 0;background:#f1f4ee;color:#39564b;font-size:14px;line-height:1.65;max-height:140px;overflow:auto;overflow-wrap:anywhere}.lc-card mark{color:#19483b;background:#dcebdd;border-radius:3px;padding:1px 2px}.lc-source-time{flex-shrink:0}.lc-source{display:flex;gap:8px;color:#718078;font-size:11px;text-decoration:none;line-height:1.5;margin-top:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lc-source:hover{text-decoration:underline}.lc-note-section{padding-top:10px}.lc-note-label{display:block;font-size:14px;font-weight:600}.lc-card textarea{display:block;margin-top:8px;min-height:70px;font-size:14px;font-weight:400;line-height:1.6}.lc-footer{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin-top:12px}.lc-footer button{white-space:nowrap;padding:8px 6px;font-size:13px;background:transparent;border-color:#a9beb4;border-radius:7px;min-width:0}.lc-agent-hint{text-align:right;color:#728078;font-size:10px;margin-top:5px}.lc-card .lc-status{font-size:12px;line-height:1.5;padding:8px 0 0;overflow-wrap:anywhere}.lc-status:empty{display:none}.lc-card input:focus-visible,.lc-card a:focus-visible{outline:2px solid #28564a;outline-offset:2px}
+  const css = `
+:host {
+  all: initial;
+  color-scheme: light dark;
+  --surface:#fff; --well:#f4f4f2; --line:#dfdfda; --ink:#141518; --muted:#5f626b;
+  --accent:#1e5631; --soft:#e3f0e8; --error:#b42318; --shadow:#10111429;
+  font:14px/1.6 system-ui,-apple-system,sans-serif;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+@media (prefers-color-scheme:dark) {
+  :host {
+    --surface:#1c1d21; --well:#101114; --line:#2d2f36; --ink:#f4f4f2; --muted:#9a9ca4;
+    --accent:#34d399; --soft:#163429; --error:#ff978e; --shadow:#0008;
+  }
+  .lc-icon { filter:brightness(0) invert(.96); }
+}
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+button,input,textarea { font:inherit; font-variant-numeric:tabular-nums; }
+button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:42px; min-width:40px; padding:6px 12px;
+  color:var(--ink); background:var(--surface); border:1px solid var(--line);
+  border-radius:99px; cursor:pointer; touch-action:manipulation;
+  font-size:13px; font-weight:550;
+  transition:transform 200ms cubic-bezier(.2,0,0,1),background-color 150ms;
+}
+button:enabled:hover { background:var(--well); }
+button:enabled:active { transform:scale(.96); transition-duration:80ms; }
+button:disabled { opacity:.55; cursor:wait; }
+:is(button,input,textarea,a):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+textarea,input {
+  width:100%; padding:10px 12px; background:var(--well); border:1px solid var(--line);
+  border-radius:14px; color:var(--ink); font-size:16px; font-weight:400;
+}
+textarea { display:block; resize:vertical; margin-top:8px; min-height:76px; }
+textarea::placeholder { color:var(--muted); }
+.lc-card {
+  padding:0 16px 16px; max-height:80dvh; overflow:auto; overscroll-behavior:contain;
+  color:var(--ink); background:var(--surface); border:1px solid var(--line);
+  border-radius:18px; box-shadow:0 12px 50px var(--shadow); overflow-wrap:anywhere;
+  container-type:inline-size;
+}
+.lc-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.lc-muted,.lc-explanation,.lc-agent-hint { color:var(--muted); font-size:13px; }
+.lc-text { white-space:pre-wrap; user-select:text; }
+.lc-head {
+  position:sticky; top:0; z-index:1; justify-content:space-between;
+  padding-block:8px; background:var(--surface);
+}
+.lc-head strong { font-size:14px; font-weight:600; color:var(--muted); }
+.lc-head button { border-color:transparent; padding-inline:8px; flex-shrink:0; }
+.lc-icon { width:16px; height:16px; flex-shrink:0; }
+.lc-word-section,.lc-context-section { padding-bottom:12px; border-bottom:1px solid var(--line); }
+.lc-word { font-size:30px; line-height:1.2; font-weight:700; }
+.lc-definition-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:10px; margin-top:10px; }
+.lc-meaning { white-space:pre-wrap; font-size:16px; line-height:1.55; }
+.lc-meaning:empty { display:none; }
+.lc-definition { font-size:19px; font-weight:600; line-height:1.5; }
+.lc-primary,.lc-primary:enabled:hover { background:var(--ink); color:var(--surface); border-color:transparent; }
+.lc-primary .lc-icon { filter:brightness(0) invert(1); }
+@media (prefers-color-scheme:dark) { .lc-primary .lc-icon { filter:brightness(0); } }
+.lc-primary[data-saved=true] { opacity:1; cursor:default; color:var(--accent); background:var(--soft); }
+.lc-context-section,.lc-note-section { padding-top:12px; }
+.lc-context-head { justify-content:space-between; }
+.lc-quote {
+  margin:6px 0; padding:10px 12px; background:var(--well);
+  border-left:3px solid var(--accent); border-radius:0 12px 12px 0;
+  white-space:pre-wrap; max-height:160px; overflow:auto; line-height:1.7;
+}
+.lc-quote:last-child { margin-bottom:0; }
+.lc-card mark { color:var(--accent); background:var(--soft); border-radius:3px; padding:1px 2px; font-weight:650; }
+.lc-source { display:inline-flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; color:var(--accent); font-size:13px; text-underline-offset:3px; }
+.lc-note-label { display:block; font-weight:600; }
+.lc-footer { display:grid; grid-template-columns:1fr 1.35fr; gap:8px; margin-top:12px; }
+.lc-footer button { padding-inline:6px; }
+.lc-ask,.lc-ask:enabled:hover { grid-column:1/-1; min-height:44px; color:#141518; background:#ff5a1f; border-color:transparent; font-size:14px; font-weight:650; }
+.lc-ask .lc-icon { filter:brightness(0); }
+.lc-note-section .lc-quote { max-height:45dvh; margin-top:12px; }
+.lc-note-section .lc-quote button { margin-top:8px; }
+.lc-agent-hint { margin-top:8px; font-size:12px; }
+.lc-status { white-space:pre-wrap; font-size:13px; color:var(--accent); margin-top:8px; }
+.lc-error { color:var(--error); }
+.lc-status:empty { display:none; }
+@container (width < 265px) {
+  .lc-definition-row,.lc-footer { grid-template-columns:1fr; }
+  .lc-word { font-size:25px; }
+}
+@media (max-height:360px) { .lc-head { position:static; } }
+@media (prefers-reduced-motion:reduce) { button,button:enabled:active { transition:none; transform:none; } }
 `;
   async function clipboard(text: string, container: HTMLElement | ShadowRoot) {
     try {
@@ -141,7 +230,7 @@
       return b;
     };
     const head = el("div", null, "lc-row lc-head");
-    const heading = el("strong", "语境 · 划词与笔记");
+    const heading = el("strong", "SideOrb · 语境");
     head.append(
       heading,
       button("关闭", (e) => {
@@ -317,12 +406,13 @@
       ),
       "chat-circle-dots",
     );
+    askSideOrb.className = "lc-ask";
     askSideOrb.hidden = !sideorb;
     footer.append(save, discuss, askSideOrb);
     noteSection.append(
       footer,
       sideorbBox,
-      el("div", "复制上下文，粘贴到 Agent 中继续讨论", "lc-agent-hint"),
+      el("div", "「在 Agent 中讨论」会复制上下文，粘贴给 Agent 即可继续。", "lc-agent-hint"),
       result,
     );
     card.append(noteSection);
@@ -343,7 +433,7 @@
       );
     }
     wordSection.hidden = !selectionText;
-    heading.textContent = selectionText ? "语境 · 划词与笔记" : "记录想法";
+    heading.textContent = selectionText ? "SideOrb · 语境" : "记录想法";
     function renderCollection() {
       collect.textContent = collected
         ? "已收藏"

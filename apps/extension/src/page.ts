@@ -84,11 +84,23 @@
       el(
         "style",
         css +
-          `:host{display:block;box-sizing:border-box;margin:0;padding:0}.caption-frame{display:flow-root;padding:24px 0 16px}.shell{background:#fcfcf8;border:1px solid #e2e7dc;border-radius:10px;padding:12px 18px 14px}.original{font-size:19px;line-height:1.6}.translated{font-size:18px;line-height:1.7;color:#355746}.bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}.bar button{font-size:11px;min-height:26px;padding:2px 7px;border-color:transparent;background:transparent}.bar button:hover{background:#eaf0e7}.brand{font-size:11px;color:#68796d;margin-right:auto}.lc-text{margin:8px 0;white-space:normal;overflow-wrap:anywhere}.lc-row{margin:12px 0 0}.lc-row button{font-size:12px;padding:4px 9px;min-height:30px}.collapsed .body{display:none}.shell:has(.body[data-anchor]) .load-caption{display:none}`,
+          `
+:host { display:block; box-sizing:border-box; margin:0; padding:0; }
+.caption-frame { display:flow-root; padding:16px 0; }
+.shell { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:10px 16px 14px; }
+.original { font-size:19px; line-height:1.6; }
+.translated { font-size:18px; line-height:1.7; color:var(--muted); }
+.bar { display:flex; align-items:center; gap:4px; flex-wrap:wrap; margin-bottom:6px; }
+.bar button { padding:4px 9px; border-color:transparent; background:transparent; }
+.brand { font-size:13px; font-weight:600; color:var(--muted); margin-right:auto; }
+.lc-text { margin:8px 0; white-space:normal; overflow-wrap:anywhere; }
+.lc-row { margin:12px 0 0; }
+.collapsed .body,.shell:has(.body[data-anchor]) .load-caption { display:none; }
+`,
       ),
     );
     const shell = el("section", null, "shell");
-    shell.setAttribute("aria-label", "语境双语字幕");
+    shell.setAttribute("aria-label", "SideOrb 双语字幕");
     const bar = el("div", null, "bar");
     const loadButton = button("加载字幕", () => loadTranscript());
     loadButton.className = "load-caption";
@@ -103,7 +115,7 @@
     });
     collapse.setAttribute("aria-expanded", "true");
     bar.append(
-      el("span", "语境 · 双语字幕", "brand"),
+      el("span", "SideOrb · 双语字幕", "brand"),
       loadButton,
       button("侧边栏", () => chrome.runtime.sendMessage({ lc: "open" })),
       collapse,
@@ -283,7 +295,7 @@
     const popup = el("div");
     popup.style.cssText = `position:fixed;z-index:2147483647;width:380px;max-width:calc(100vw - 24px);left:${Math.max(12, Math.min(rect?.left || innerWidth / 2 - 190, innerWidth - 392))}px;top:${Math.max(12, Math.min((rect?.bottom || 100) + 8, innerHeight - 430))}px`;
     const sr = popup.attachShadow({ mode: "open" });
-    sr.append(el("style", css + `.lc-card{max-height:calc(100vh - 24px)}`));
+    sr.append(el("style", css + `.lc-card{max-height:calc(100dvh - 24px)}`));
     (document.fullscreenElement || document.documentElement).append(popup);
     activeCard = popup;
     const fit = () => {

@@ -1,4 +1,4 @@
-/** Webpage bilingual reading overlay with formula/code protection and Marginway styling. */
+/** Webpage bilingual reading overlay with formula/code protection and SideOrb styling. */
 (() => {
   const PROTECTED = ".katex,mjx-container,math,code,kbd";
   const SKIP_ANCESTOR =
@@ -8,52 +8,84 @@
   const STYLE_ID = "mw-bilingual-style";
   const FAB_ID = "marginway-fab";
   const PAGE_CSS = `
-.mw-bilingual-block{display:block;margin:0.42em 0 0.85em;padding:0.15em 0 0.15em 0.78em;border-left:3px solid #355746;color:#2c4d3e;font-size:0.94em;line-height:1.72;font-weight:400;letter-spacing:0.01em;word-break:break-word}
+.mw-bilingual-block{display:block;margin:0.42em 0 0.85em;padding:0.15em 0 0.15em 0.78em;border-left:3px solid #1e5631;color:#274e34;font-size:0.94em;line-height:1.72;font-weight:400;letter-spacing:0.01em;word-break:break-word}
 li>.mw-bilingual-block{margin:0.32em 0 0.45em}
 html[data-mw-style="dim"] .mw-bilingual-block{border-left:none;padding-left:0;color:inherit;opacity:0.76}
 html[data-mw-style="blur"] .mw-bilingual-block{filter:blur(5px);cursor:pointer;transition:filter .18s ease}
 html[data-mw-style="blur"] .mw-bilingual-block.mw-revealed{filter:none}
-html[data-mw-dark="true"] .mw-bilingual-block{color:#a8cbb9;border-left-color:#5fa385}
+html[data-mw-dark="true"] .mw-bilingual-block{color:#b4d9c4;border-left-color:#34d399}
 @media (prefers-color-scheme: dark){
-  html:not([data-mw-dark="false"]) .mw-bilingual-block{color:#a8cbb9;border-left-color:#5fa385}
+  html:not([data-mw-dark="false"]) .mw-bilingual-block{color:#b4d9c4;border-left-color:#34d399}
 }
 .mw-bilingual-block .katex,.mw-bilingual-block mjx-container,.mw-bilingual-block code{font-style:normal}
-.mw-bilingual-pending{opacity:0.58;font-size:0.86em}
+.mw-bilingual-pending{opacity:0.7;font-size:0.86em}
+@media (prefers-reduced-motion:reduce){html[data-mw-style="blur"] .mw-bilingual-block{transition:none}}
 `;
-  const FAB_CSS = `:host{all:initial;position:fixed;right:10px;bottom:min(76px,10dvh);z-index:2147483645;font-family:system-ui,-apple-system,sans-serif;user-select:none}
-*{box-sizing:border-box}
-.stack{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.pill{display:flex;align-items:center;background:#fcfcf8;border:1px solid #c9d8cf;border-radius:999px;box-shadow:0 6px 24px rgba(24,59,54,.18);overflow:hidden}
-button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36;display:inline-flex;align-items:center;justify-content:center}
-.main{gap:6px;padding:9px 13px;font-size:14px;font-weight:650;min-height:44px;min-width:44px}
-.main.active{background:#28564a;color:#fff}
-.dot{width:7px;height:7px;border-radius:50%;background:#79c99e}
-.more{padding:9px 11px;min-height:44px;min-width:44px;border-left:1px solid #dce4de;font-size:15px;color:#4f6b5f}
-.lookup{background:#28564a;color:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(24,59,54,.24);min-height:44px}
-.menu{background:#fcfcf8;border:1px solid #c9d8cf;border-radius:20px;padding:10px;width:min(274px,calc(100vw - 20px));max-height:calc(90dvh - 70px);overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 36px rgba(24,59,54,.19);color:#203d36}
-.menu-title{font-size:12px;font-weight:600;color:#536960;padding:5px 10px;letter-spacing:.03em}
-.menu button{display:flex;width:100%;justify-content:flex-start;padding:9px 10px;border-radius:11px;font-size:15px;min-height:44px;line-height:1.45;text-align:left}
-button{touch-action:manipulation}
-button:disabled{opacity:.55;cursor:default}
-button:active,.menu button:hover,.menu button.selected{background:#e4eee6;color:#1d443a}
-button:focus-visible{outline:2px solid #39845e;outline-offset:-3px}
-.menu button.selected{font-weight:650}
-.styles{display:flex;gap:3px}
-.styles button{font-size:13px;justify-content:center;white-space:nowrap;padding:6px}
-.menu button[data-caption]{display:block}
-.menu button[data-caption]::after{display:block;content:attr(data-caption);font-size:12px;color:#536960;margin-top:2px}
-.sep{height:1px;background:#dce4de;margin:6px 4px}
-.toast{background:#203d36;color:#fff;padding:10px 14px;border-radius:14px;font-size:14px;max-width:min(306px,calc(100vw - 20px));overflow-wrap:anywhere;line-height:1.55;box-shadow:0 6px 20px rgba(0,0,0,.18)}
-@media(prefers-color-scheme:dark){
-.menu,.pill{background:#1d2522;color:#f3f7f4;border-color:#404e48}
-button,.more{color:#f3f7f4;border-color:#404e48}
-.menu-title,.menu button[data-caption]::after{color:#b0c6ba}
-.menu button:hover,.menu button.selected,button:active{background:#344f42;color:#e2ffec}
-.sep{background:#404e48}
-.toast,.main.active,.lookup{background:#bce5cd;color:#173c2c}
-.dot{background:#24784c}
+  const FAB_CSS = `
+:host {
+  all:initial; position:fixed; right:max(10px,env(safe-area-inset-right));
+  bottom:max(env(safe-area-inset-bottom),min(76px,10dvh));
+  z-index:2147483645; font:14px/1.5 system-ui,-apple-system,sans-serif;
+  font-variant-numeric:tabular-nums; user-select:none;
+  --surface:#fff; --line:#dfdfda; --ink:#141518; --muted:#5f626b;
+  --well:#ecece8; --accent:#1e5631; --soft:#e3f0e8; --done:#34d399;
+  --shadow:#10111429;
 }
-[hidden]{display:none!important}`;
+@media (prefers-color-scheme:dark) {
+  :host {
+    --surface:#1c1d21; --line:#2d2f36; --ink:#f4f4f2; --muted:#9a9ca4;
+    --well:#101114; --accent:#34d399; --soft:#163429; --done:#059669;
+    --shadow:#0008;
+  }
+}
+* { box-sizing:border-box; }
+[hidden] { display:none!important; }
+.stack { display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+.pill,.menu {
+  background:var(--surface); border:1px solid var(--line); color:var(--ink);
+  box-shadow:0 6px 24px var(--shadow);
+}
+.pill { display:flex; align-items:center; border-radius:99px; overflow:hidden; }
+button {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:44px; min-height:44px; padding:9px 13px; border:0;
+  font:inherit; color:var(--ink); background:transparent; cursor:pointer; touch-action:manipulation;
+  transition:transform 200ms cubic-bezier(.2,0,0,1),background-color 150ms;
+}
+button:disabled { opacity:.55; cursor:default; }
+button:enabled:hover { background:var(--well); }
+button:enabled:active { transform:scale(.96); transition-duration:80ms; }
+button:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+.main { gap:6px; font-weight:650; }
+.main.active,.main.active:enabled:hover,.lookup,.lookup:enabled:hover,.toast { background:var(--ink); color:var(--surface); }
+.dot { width:7px; height:7px; border-radius:50%; background:var(--done); }
+.more { padding-inline:11px; font-size:15px; }
+.main + .more { border-left:1px solid var(--line); }
+.lookup { border-radius:99px; font-weight:600; box-shadow:0 6px 20px var(--shadow); }
+.menu {
+  width:min(286px,calc(100vw - 20px)); max-height:calc(90dvh - 70px);
+  overflow:auto; overscroll-behavior:contain; border-radius:20px; padding:10px;
+}
+.menu-title { font-size:13px; font-weight:600; color:var(--muted); padding:5px 10px; }
+.menu button {
+  display:flex; width:100%; justify-content:flex-start; padding:9px 10px; border-radius:12px;
+  font-size:15px; line-height:1.45; text-align:left;
+}
+.menu button:enabled:active { transform:scale(.985); }
+.menu button.selected { background:var(--soft); color:var(--accent); font-weight:650; }
+.styles { display:flex; gap:3px; }
+.styles button { font-size:13px; justify-content:center; padding:6px; }
+.menu button[data-caption] { display:block; }
+.menu button[data-caption]::after { display:block; content:attr(data-caption); font-size:12px; color:var(--muted); margin-top:2px; }
+.sep { height:1px; background:var(--line); margin:6px 4px; }
+.toast {
+  padding:10px 14px; border-radius:14px; box-shadow:0 6px 20px var(--shadow);
+  max-width:min(306px,calc(100vw - 20px)); overflow-wrap:anywhere; line-height:1.55;
+}
+@media (prefers-reduced-motion:reduce) {
+  button,button:enabled:active,.menu button:enabled:active { transition:none; transform:none; }
+}
+`;
 
   function tokenToMarkdown(node: Node): string {
     const el = node as Element;
@@ -453,9 +485,9 @@ button,.more{color:#f3f7f4;border-color:#404e48}
         });
         if (!res?.ok) throw new Error(res?.error || "双语文档导出失败");
         if (res.result.writtenToShared) {
-          showToast("已存到 Documents/StudyDeck-Inbox。在 SideOrb 的「书架 → 导入」中选择 .md 文件。");
+          showToast("已存到 Documents/StudyDeck-Inbox。在 SideOrb App 的「书架 → 导入」中选择 .md 文件。");
         } else {
-          showToast("请下载 .md 文件，再到 SideOrb 的「书架 → 导入」中选择它。");
+          showToast("请下载 .md 文件，再到 SideOrb App 的「书架 → 导入」中选择它。");
           window.open(res.result.downloadUrl, "_blank", "noopener");
         }
       } catch (e) {
@@ -497,7 +529,7 @@ button,.more{color:#f3f7f4;border-color:#404e48}
       more.type = "button";
       more.className = "more";
       more.textContent = onShelf ? "语境 ⋯" : "⋯";
-      more.setAttribute("aria-label", "语境阅读菜单");
+      more.setAttribute("aria-label", "SideOrb 阅读菜单");
       more.setAttribute("aria-expanded", "false");
       menuEl.id = "reading-menu";
       more.setAttribute("aria-controls", menuEl.id);
@@ -572,8 +604,14 @@ button,.more{color:#f3f7f4;border-color:#404e48}
         }
         divider();
         const brain = section("SideOrb 大脑");
-        const capture = item("保存网页到离线书架", saveOfflinePack, "保存网页资源并翻译全文");
-        const exportFile = item("导出双语文档 (.md)", exportToStudyDeck, "可在 SideOrb「书架 → 导入」中打开");
+        const mirror = location.pathname.startsWith("/offline/") &&
+          canonicalPageUrl() !== location.href.split("#")[0];
+        const capture = item(
+          mirror ? "更新离线网页" : "保存网页到离线书架",
+          saveOfflinePack,
+          mirror ? "从原网址重新保存，刷新页面查看新版" : "保存网页资源并翻译全文",
+        );
+        const exportFile = item("导出双语文档 (.md)", exportToStudyDeck, "可在 SideOrb App「书架 → 导入」中打开");
         capture.dataset.brain = exportFile.dataset.brain = "required";
         brain.dataset.brain = "title";
         item("打开浏览器离线书架", () =>
@@ -581,10 +619,10 @@ button,.more{color:#f3f7f4;border-color:#404e48}
         );
         divider();
       }
-      section("语境 · Marginway");
-      item("浏览器资料库", () =>
+      section("SideOrb 阅读助手");
+      item("语境", () =>
         chrome.runtime.sendMessage({ lc: "open", target: "library" }),
-        "生词、笔记和复习进度",
+        "浏览器中的生词、笔记和复习进度",
       );
       item("语境设置", () =>
         chrome.runtime.sendMessage({ lc: "open", target: "options" }),

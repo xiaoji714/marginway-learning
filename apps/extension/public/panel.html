@@ -1,27 +1,28 @@
 <!doctype html>
 <html lang="zh-CN">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>语境 · Marginway · 双语学习</title
-  ><link rel="stylesheet" href="app.css" />
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>双语字幕 · SideOrb 阅读助手</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
   <body class="study-panel">
     <header>
       <div class="brandbar">
         <div class="brand">
-          <img src="icons/book-open.svg" alt="" width="26" height="26" /><strong
-            >语境</strong
-          ><span>Marginway</span>
+          <img src="icons/sideorb.svg" alt="" width="29" height="26" />
+          <strong>SideOrb</strong><span>阅读助手</span>
         </div>
         <div class="toolbar">
-          <button id="library">资料库</button><button id="options">设置</button>
+          <button id="library">语境</button>
+          <button id="options">设置</button>
         </div>
       </div>
       <div id="title" class="resource-title">正在连接当前资源…</div>
       <button id="load" class="primary" hidden>启用当前网页</button>
       <div class="playback-bar">
-        <span class="section-label">双语字幕</span
-        ><button id="follow" aria-pressed="true">跟随播放</button>
+        <span class="section-label">双语字幕</span>
+        <button id="follow" aria-pressed="true">跟随播放</button>
       </div>
       <div id="status" class="status" role="status"></div>
       <progress

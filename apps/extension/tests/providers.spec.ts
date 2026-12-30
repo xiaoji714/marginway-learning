@@ -339,3 +339,31 @@ test("unknown and mismatched keys stay local for subtitles, web batches and look
     expect(calls).toHaveLength(0);
   }
 });
+
+test("SideOrb names the browser and reading question while retaining the legacy conversation key", async () => {
+  const { ctx, calls } = fixture(
+    (url) =>
+      response(
+        url.endsWith("/auth/pair")
+          ? { token: "paired" }
+          : { item: { id: "answer", body: "A response" } },
+      ),
+    { sideorbToken: "paired" },
+  );
+  await ctx.requestSideOrbPair("http://localhost:8787", "pair-code");
+  expect(JSON.parse(calls[0]!.body.body)).toEqual({
+    pairCode: "pair-code",
+    deviceName: "SideOrb 阅读助手",
+    platform: "browser",
+  });
+  await ctx.requestSideOrbAsk({
+    title: "Reading",
+    url: "https://example.org/article",
+    question: "What does this mean?",
+  });
+  expect(JSON.parse(calls[1]!.body.body)).toMatchObject({
+    title: "语境 · Reading",
+    matterKey: "marginway:https://example.org/article",
+    incognito: true,
+  });
+});

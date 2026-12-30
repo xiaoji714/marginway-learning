@@ -6,7 +6,7 @@ test("paused video → note → library → Agent writeback, with visual checkpo
   const { context, extension, cli, anchorId } = fixture;
   const page = await context.newPage();
   await page.goto(videoUrl);
-  const caption = page.getByRole("region", { name: "语境双语字幕" });
+  const caption = page.getByRole("region", { name: "SideOrb 双语字幕" });
   // section has an accessible name and implicit region role.
   await expect(caption).toContainText("语境让学习更有意义");
   expect(fixture.metadataRequests.length).toBeGreaterThan(0);
@@ -83,7 +83,7 @@ test("library categories and settings keep consistent layout at desktop and narr
     await page.setViewportSize({ width, height: 900 });
     for (const [name, key] of [
       ["学习统计", "stats"],
-      ["全部资源", "resources"],
+      ["原文", "resources"],
       ["生词", "vocabulary"],
       ["笔记", "notes"],
       ["复习", "review"],
@@ -162,7 +162,7 @@ test("library edits preserve context, conflicts preserve drafts, deletion can be
     .getByRole("button", { name: "恢复", exact: true })
     .click();
   await expect.poll(() => cli("notes.list").total).toBe(1);
-  await page.getByRole("button", { name: "全部资源", exact: true }).click();
+  await page.getByRole("button", { name: "原文", exact: true }).click();
   await page.getByRole("button", { name: "编辑资源", exact: true }).click();
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("资源标题").fill("Renamed resource");
@@ -184,7 +184,7 @@ test("sidebar document shares cached subtitles and seeks while the video stays p
   const video = await context.newPage();
   await video.goto(videoUrl);
   await expect(
-    video.getByRole("region", { name: "语境双语字幕" }),
+    video.getByRole("region", { name: "SideOrb 双语字幕" }),
   ).toContainText("语境让学习更有意义");
   const panel = await context.newPage();
   await panel.setViewportSize({ width: 380, height: 900 });
@@ -199,7 +199,7 @@ test("sidebar document shares cached subtitles and seeks while the video stays p
   await expect(video.locator("video")).toHaveJSProperty("currentTime", 10);
   await expect(video.locator("video")).toHaveJSProperty("paused", true);
   await expect(
-    video.getByRole("region", { name: "语境双语字幕" }),
+    video.getByRole("region", { name: "SideOrb 双语字幕" }),
   ).toContainText("Agents connect ideas");
 });
 
@@ -221,7 +221,7 @@ test.describe("uncached subtitle recovery", () => {
     });
     const page = await context.newPage();
     await page.goto(url);
-    const caption = page.getByRole("region", { name: "语境双语字幕" });
+    const caption = page.getByRole("region", { name: "SideOrb 双语字幕" });
     const panel = await context.newPage();
     await panel.setViewportSize({ width: 380, height: 900 });
     await panel.goto(`chrome-extension://${extension}/panel.html`);

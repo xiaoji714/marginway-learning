@@ -216,7 +216,7 @@ test("bilingual controller translates lazily, caches, supports blur mode, dark t
   (sr.querySelector(".lookup") as HTMLButtonElement).click();
   expect(lookedUp).toBe(1);
   const menuBtns = Array.from(sr.querySelectorAll(".menu button")) as HTMLButtonElement[];
-  menuBtns.find((b) => b.textContent === "浏览器资料库")!.click();
+  menuBtns.find((b) => b.textContent === "语境")!.click();
   menuBtns.find((b) => b.textContent === "语境设置")!.click();
   expect(sent.some((m) => m.lc === "open" && m.target === "library")).toBe(true);
   expect(sent.some((m) => m.lc === "open" && m.target === "options")).toBe(true);
@@ -587,8 +587,10 @@ test("bilingual offline capture, StudyDeck Markdown export with KaTeX restoratio
   menuBtn("打开浏览器离线书架").click();
   expect(sent.some((m) => m.lc === "open" && m.target === "offlineShelf")).toBe(true);
 
-  // Save offline success
-  menuBtn("保存网页到离线书架").click();
+  // A mirror refreshes the original URL, not the localhost copy.
+  expect(menuBtn("保存网页到离线书架")).toBeUndefined();
+  expect(menuBtn("更新离线网页").dataset.caption).toBe("从原网址重新保存，刷新页面查看新版");
+  menuBtn("更新离线网页").click();
   await tick();
   await tick();
   expect(sent.some((m) => m.lc === "captureOffline" && m.url === "https://hft.md/learn/bayes/")).toBe(true);
@@ -616,7 +618,7 @@ test("bilingual offline capture, StudyDeck Markdown export with KaTeX restoratio
   await tick();
 
   captureOk = false;
-  menuBtn("保存网页到离线书架").click();
+  menuBtn("更新离线网页").click();
   await tick();
 
   // Empty page offline save + export + pretranslate fail without meta canonical
@@ -697,7 +699,9 @@ test("Vivaldi reading menu dismisses cleanly, distinguishes the shelf and protec
     expect(more.getAttribute("aria-expanded")).toBe("true");
     expect(!sr.querySelector(".main")).toBe(onShelf);
     expect(menu.textContent.includes("打开浏览器离线书架")).toBe(!onShelf);
-    expect(menu.textContent).toContain("浏览器资料库");
+    expect(menu.textContent).toContain("SideOrb 阅读助手");
+    expect(menu.textContent).not.toContain("Marginway");
+    expect(menu.querySelector('button[data-caption^="浏览器中的生词"]')?.textContent).toBe("语境");
     if (!onShelf) {
       expect(menu.textContent).toContain("先在语境设置中配对");
       const gated = menu.querySelectorAll("[data-brain=required]");

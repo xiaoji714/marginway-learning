@@ -36,12 +36,15 @@ if (target !== join(media, "extension")) {
     const manifestPath = join(target, "manifest.json");
     if (
       !existsSync(manifestPath) ||
-      !["语境 · Marginway", "Marginway · 语境", "语境 Context · 双语学习"].includes(
-        String(JSON.parse(readFileSync(manifestPath, "utf8")).name),
-      )
+      ![
+        "SideOrb 阅读助手",
+        "语境 · Marginway",
+        "Marginway · 语境",
+        "语境 Context · 双语学习",
+      ].includes(String(JSON.parse(readFileSync(manifestPath, "utf8")).name))
     )
       throw new Error(
-        "Target must be empty or an existing Marginway extension folder",
+        "目标目录必须为空或已安装 SideOrb 阅读助手。",
       );
     const backup = join(
       home,
@@ -108,7 +111,7 @@ writeFileSync(
   JSON.stringify(
     {
       name: "com.learning_companion.host",
-      description: "Marginway local SQLite bridge",
+      description: "SideOrb 阅读助手 · 本机 SQLite 桥接",
       path: launcher,
       type: "stdio",
       allowed_origins: [`chrome-extension://${id}/`],
@@ -135,5 +138,5 @@ if (win && !args.includes("--skip-registration")) {
   if (p.status) throw new Error("Native host registration failed");
 }
 console.log(
-  `Extension: ${target}\nCLI: ${cli}\nSkill: ${join(skillPath, "SKILL.md")}\nNative host: ${manifest}\nOpen Marginway and verify the library connection first. Reload only after replacing extension files or if connection recovery requires it; in chrome://extensions enable Developer mode and use the circular-arrow icon on Marginway. Refresh an existing webpage only if its controls are missing.`,
+  `Extension: ${target}\nCLI: ${cli}\nSkill: ${join(skillPath, "SKILL.md")}\nNative host: ${manifest}\n请先打开 SideOrb 阅读助手，确认「语境」能读取学习记录。仅在替换扩展文件或需要恢复连接时重新加载扩展。请在 chrome://extensions 开启开发者模式，点击「SideOrb 阅读助手」上的重新加载按钮。已打开的网页只在阅读控件缺失时需要刷新。`,
 );

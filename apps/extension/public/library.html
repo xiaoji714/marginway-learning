@@ -3,25 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>语境 · Marginway · 浏览器资料库</title>
+    <title>语境 · SideOrb 阅读助手</title>
     <link rel="stylesheet" href="app.css" />
   </head>
   <body class="library">
     <header>
       <div class="brandbar">
         <a class="brand" href="library.html">
-          <img src="icons/book-open.svg" alt="" width="26" height="26" />
-          <strong>语境 · Marginway</strong>
+          <img src="icons/sideorb.svg" alt="" width="29" height="26" />
+          <strong>SideOrb</strong><span>阅读助手</span>
         </a>
         <div class="toolbar">
-          <button id="export">备份导出</button>
+          <button id="export" aria-describedby="import-help">导出备份</button>
           <button id="settings">设置</button>
         </div>
       </div>
       <div class="library-intro">
         <div>
-          <h1>浏览器资料库</h1>
-          <p class="muted">Vivaldi 里的学习记录不会自动同步到 SideOrb。</p>
+          <h1>语境</h1>
+          <p class="muted" id="import-help">浏览器记录不会自动同步。导出备份后，可在 SideOrb App「大脑 → 浏览器扩展」手动导入生词和笔记。</p>
         </div>
         <div class="searchbar" role="search">
           <input type="search" enterkeyhint="search" aria-label="搜索学习资料" id="query" placeholder="搜索原文、生词、笔记或分类" />
@@ -30,12 +30,12 @@
       </div>
     </header>
     <main>
-      <nav class="nav" aria-label="资料库分类">
+      <nav class="nav" aria-label="语境分类">
         <button data-view="stats" aria-current="page">学习统计</button>
         <button data-view="vocabulary.list">生词</button>
         <button data-view="notes.list">笔记</button>
         <button data-view="review">复习</button>
-        <button data-view="resources.list">全部资源</button>
+        <button data-view="resources.list">原文</button>
         <button data-view="jobs.list">任务状态</button>
         <button data-view="trash.list">回收站</button>
       </nav>
@@ -56,7 +56,7 @@
           <p>一个词的意思取决于它所在的语境。</p>
         </blockquote>
         <p>在网页或字幕中选词，查看释义后点「收藏生词」。下次打开「复习」，就能看到它出现的那句话。</p>
-        <p>想把文章带到 SideOrb？配对大脑后，在网页的「⋯」菜单导出双语文档，再到 App 的「书架 → 导入」选择文件。</p>
+        <p>配对大脑后，可直接选文「问 SideOrb」。想在 App 里读这篇文章？在网页的「⋯」菜单导出双语文档，再到「书架 → 导入」选择文件。</p>
       </article>
     </template>
     <script src="common.js"></script>

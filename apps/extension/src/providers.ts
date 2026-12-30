@@ -116,7 +116,7 @@ async function requestSideOrbPair(url: string, pairCode: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       pairCode: code,
-      deviceName: "Marginway · 语境",
+      deviceName: "SideOrb 阅读助手",
       platform: "browser",
     }),
   });
@@ -213,7 +213,7 @@ async function requestSideOrbAsk(params: {
     },
     body: JSON.stringify({
       kind: "text",
-      title: `Marginway · ${(params.title || "阅读问答").slice(0, 32)}`,
+      title: `语境 · ${(params.title || "阅读问答").slice(0, 32)}`,
       matterKey: `marginway:${params.url.slice(0, 180)}`,
       incognito: true,
       text,

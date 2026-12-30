@@ -45,7 +45,45 @@ const bridge = (
     platform: "browser",
   })
 ).outputFiles[0]!.text;
-const cardPage = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marginway 语境卡片 · 演示资料</title><style>body{margin:0;background:#f6f7ef;color:#183b36;font:16px/1.8 system-ui}main{max-width:1000px;margin:38px auto;padding:24px;display:grid;grid-template-columns:1fr 420px;gap:44px}h1{font-size:32px;line-height:1.4;margin-top:80px}small{color:#6d7d72}mark{background:#dcebdd;color:#183b36}p{max-width:420px}#demo-card{align-self:start}@media(max-width:760px){main{grid-template-columns:1fr}h1{margin-top:0}}</style><main><article><small>语境 · Marginway</small><h1>理解一个词，<br>也记住它出现的时刻。</h1><p>We understand a word through the <mark>context</mark> in which we encounter it.</p><p>Returning to that moment helps us remember.</p><small>当前产品组件 · 演示文本与释义<br>本页不调用外部服务，不读写个人资料</small></article><div id="demo-card"></div></main><script src="/demo-bridge.js"></script><script src="/common.js"></script></html>`;
+const cardPage = `<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>语境卡片 · SideOrb 阅读助手</title>
+    <link rel="stylesheet" href="/app.css">
+    <style>
+      body { font:16px/1.8 system-ui; }
+      main { max-width:1000px; margin:38px auto; padding:24px; display:grid; grid-template-columns:1fr 420px; gap:44px; }
+      h1 { font-size:32px; line-height:1.4; margin-top:80px; }
+      small { color:var(--muted); }
+      mark { background:var(--soft); color:var(--accent); }
+      p { max-width:420px; margin-block:1em; }
+      #demo-card { align-self:start; }
+      @media (max-width:760px) {
+        main { grid-template-columns:minmax(0,1fr); }
+        h1 { margin-top:24px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <article>
+        <div class="brand">
+          <img src="/icons/sideorb.svg" alt="" width="29" height="26">
+          <strong>SideOrb</strong><span>阅读助手</span>
+        </div>
+        <h1>理解一个词，<br>也记住它出现的时刻。</h1>
+        <p lang="en">We understand a word through the <mark>context</mark> in which we encounter it.</p>
+        <p lang="en">Returning to that moment helps us remember.</p>
+        <small>演示文本与释义<br>本页不调用外部服务，不读写个人资料</small>
+      </article>
+      <div id="demo-card"></div>
+    </main>
+    <script src="/demo-bridge.js"></script>
+    <script src="/common.js"></script>
+  </body>
+</html>`;
 const server = createServer(async (req, res) => {
   const send = (body: string | Buffer, type: string, code = 200) => {
     res.writeHead(code, { "Content-Type": type, "Cache-Control": "no-store" });
@@ -91,7 +129,7 @@ const server = createServer(async (req, res) => {
       );
     const file = req.url?.slice(1) || "";
     if (
-      ["app.css", "common.js", "library.js", "icons/book-open.svg"].includes(
+      ["app.css", "common.js", "library.js", "icons/sideorb.svg"].includes(
         file,
       )
     )

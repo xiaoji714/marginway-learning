@@ -250,7 +250,7 @@ test("resource detail survives database notifications and shows agent provenance
   );
   assert.match(
     w.document.getElementById("breadcrumbs").textContent,
-    /资料库全部资源Resource/,
+    /语境原文Resource/,
   );
 });
 test("deferred mouse selection preserves shadow path and does not reopen an active card", async (t) => {
@@ -1073,7 +1073,7 @@ test("library edits resources, words, context meanings and notes through the sto
     }
   };
   await pause(20);
-  click("全部资源");
+  click("原文");
   await pause(20);
   click("编辑资源");
   field("资源标题", "Cancelled");
@@ -1093,7 +1093,7 @@ test("library edits resources, words, context meanings and notes through the sto
   await pause(20);
   assert.equal(
     w.document.querySelector("#breadcrumbs").textContent,
-    "资料库全部资源Updated source",
+    "语境原文Updated source",
   );
   assert.equal(
     w.document.querySelector(".resource-actions .source-link").href,
@@ -1127,7 +1127,7 @@ test("library edits resources, words, context meanings and notes through the sto
   await save();
   assert.equal(run("records.get", { id: v.id }).word, "context");
   assert.match(w.document.querySelector("#content").textContent, /context/);
-  click("全部资源", w.document.querySelector("#breadcrumbs"));
+  click("原文", w.document.querySelector("#breadcrumbs"));
   await pause(20);
   assert.match(
     w.document.querySelector("#content").textContent,
@@ -1169,7 +1169,7 @@ test("library edits resources, words, context meanings and notes through the sto
   await pause(20);
   assert.equal(
     w.document.querySelector("#breadcrumbs").textContent,
-    "资料库搜索结果Detail title",
+    "语境搜索结果Detail title",
   );
   click("搜索结果", w.document.querySelector("#breadcrumbs"));
   await pause(20);
@@ -1178,7 +1178,7 @@ test("library edits resources, words, context meanings and notes through the sto
     w.document.querySelector("#content").textContent,
     /Detail title/,
   );
-  click("资料库", w.document.querySelector("#breadcrumbs"));
+  click("语境", w.document.querySelector("#breadcrumbs"));
   await pause(20);
   assert.equal(
     w.document.querySelector("#breadcrumbs [aria-current=page]").textContent,
@@ -1260,7 +1260,7 @@ test("library deletion confirms scope, preserves data on cancel and restores eac
     await settle();
     assert.equal(
       w.document.querySelector("#breadcrumbs").textContent,
-      "资料库回收站",
+      "语境回收站",
     );
     click("恢复");
     assert.ok(dialog());
@@ -1273,7 +1273,7 @@ test("library deletion confirms scope, preserves data on cancel and restores eac
     );
   };
   await settle();
-  click("全部资源");
+  click("原文");
   await settle();
   click("查看资源记录");
   await settle();
@@ -1291,7 +1291,7 @@ test("library deletion confirms scope, preserves data on cancel and restores eac
   assert.equal(run("notes.list").total, 0);
   assert.equal(run("records.history", { id: n.id }).length, 2);
   await restore();
-  click("全部资源");
+  click("原文");
   await settle();
   click("查看资源记录");
   await settle();
@@ -1301,7 +1301,7 @@ test("library deletion confirms scope, preserves data on cancel and restores eac
   assert.equal(run("resources.list").total, 0);
   assert.equal(
     w.document.querySelector("#breadcrumbs [aria-current=page]").textContent,
-    "全部资源",
+    "原文",
   );
   assert.equal(run("notes.list").total, 0);
   await restore();
@@ -1423,4 +1423,35 @@ test("library discussion focuses the clicked note or vocabulary occurrence inste
     (x) => x.kind === "discussion" && x.selected === "context",
   );
   assert.equal(wordDiscussion.selectionTranslation, "语境");
+});
+
+test("extension pages share the SideOrb mark and explain manual transfer to the App", () => {
+  const base = "apps/extension/lib/";
+  const manifest = JSON.parse(readFileSync(base + "manifest.json", "utf8"));
+  assert.equal(manifest.name, "SideOrb 阅读助手");
+  assert.equal(manifest.action.default_title, "打开 SideOrb 阅读助手");
+  for (const [size, filename] of Object.entries(manifest.icons)) {
+    const icon = readFileSync(base + filename);
+    assert.equal(icon.readUInt32BE(16), Number(size));
+    assert.equal(icon.readUInt32BE(20), Number(size));
+  }
+  for (const page of ["library", "panel", "options"]) {
+    const dom = new JSDOM(readFileSync(base + page + ".html", "utf8"));
+    try {
+      const doc = dom.window.document;
+      assert.match(doc.title, /SideOrb 阅读助手/);
+      assert.doesNotMatch(doc.body.textContent, /Marginway/);
+      assert.equal(doc.querySelector(".brand strong")?.textContent, "SideOrb");
+      assert.equal(doc.querySelector(".brand span")?.textContent, "阅读助手");
+      assert.equal(doc.querySelector(".brand img")?.getAttribute("src"), "icons/sideorb.svg");
+      if (page === "panel") {
+        assert.equal(doc.querySelector("#library")?.textContent, "语境");
+      } else {
+        assert.match(doc.body.textContent, /不会自动同步/);
+        assert.match(doc.body.textContent, /大脑 → 浏览器扩展」手动导入生词和笔记/);
+      }
+    } finally {
+      dom.window.close();
+    }
+  }
 });

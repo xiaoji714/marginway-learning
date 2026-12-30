@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>语境 · Marginway · 设置</title>
+    <title>语境设置 · SideOrb 阅读助手</title>
     <link rel="stylesheet" href="app.css" />
     <style>
       main {
@@ -24,9 +24,6 @@
         display: flex;
         align-items: center;
         min-height: 44px;
-      }
-      .top strong {
-        font-size: 16px;
       }
       h1 {
         margin: 12px 0 18px;
@@ -71,10 +68,11 @@
         margin-top: 6px;
         padding: 9px 10px;
         border: 1px solid var(--line);
-        border-radius: 10px;
-        background: var(--paper);
+        border-radius: 14px;
+        background: var(--well);
         color: var(--ink);
         font: 400 16px/1.5 system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
         scroll-margin-block: 84px;
       }
       select:focus-visible {
@@ -98,7 +96,6 @@
       }
       button {
         min-height: 46px;
-        border-radius: 12px;
         padding-inline: 18px;
         font-size: 15px;
         font-weight: 600;
@@ -113,7 +110,7 @@
       [role="status"] {
         flex: 1 1 110px;
         overflow-wrap: anywhere;
-        color: var(--accent);
+        color: var(--muted);
         font-size: 14px;
       }
     </style>
@@ -121,8 +118,11 @@
   <body>
     <main>
       <div class="top">
-        <strong>语境 · Marginway</strong>
-        <a href="library.html">打开浏览器资料库</a>
+        <div class="brand">
+          <img src="icons/sideorb.svg" alt="" width="29" height="26" />
+          <strong>SideOrb</strong><span>阅读助手</span>
+        </div>
+        <a href="library.html">打开语境</a>
       </div>
       <h1>语境设置</h1>
       <form id="settings">
@@ -163,16 +163,16 @@
             </div>
           </section>
           <section aria-labelledby="records">
-            <h2 id="records">学习资料</h2>
-            <p class="help">手机 Vivaldi 默认把生词、笔记和复习进度保存在浏览器本地。配对不会自动同步到 SideOrb App，浏览器离线书架也与 App 书架分开。</p>
-            <label>资料库存储位置
+            <h2 id="records">语境与备份</h2>
+            <p class="help">手机 Vivaldi 默认将生词、笔记和复习进度保存在浏览器本地。配对后也不会自动同步到 SideOrb App。浏览器离线书架与 App 书架分开。</p>
+            <label>学习记录存储位置
               <select id="storageMode" aria-describedby="storageHint">
                 <option value="auto">自动选择</option>
                 <option value="local">当前浏览器</option>
                 <option value="native">本机 SQLite 桥接</option>
               </select>
             </label>
-            <p id="storageHint" class="help">切换位置不会迁移记录。可在资料库导出备份。</p>
+            <p id="storageHint" class="help">切换位置不会迁移记录。可在「语境」导出备份，再到 SideOrb App「大脑 → 浏览器扩展」手动导入生词和笔记。</p>
           </section>
           <details>
             <summary>翻译与字幕密钥</summary>
