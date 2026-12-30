@@ -4,19 +4,9 @@ const PROVIDERS = ["auto", "sideorb", "deepseek", "gemini", "google"] as const;
 const STYLES = ["quote", "blur", "dim"] as const;
 const MODES = ["auto", "native", "local"] as const;
 const DEFAULT_SIDEORB_URL = "http://127.0.0.1:8787";
-interface Settings {
-  aiApiKey: string;
-  supadataApiKey: string;
-  aiModel: string;
-  aiBaseUrl: string;
-  translationProvider: TranslationProvider;
-  translationStyle: TranslationStyle;
-  storageMode: StorageMode;
-  sideorbUrl: string;
-  sideorbToken: string;
-}
-const defaults: Settings = {
+const defaults: ContextSettings = {
   aiApiKey: "",
+  aiKeyProvider: "unknown",
   supadataApiKey: "",
   aiModel: "deepseek-v4-flash",
   aiBaseUrl: "https://api.deepseek.com",
@@ -47,13 +37,36 @@ function normalizeSideOrbUrl(value: unknown): string {
     return DEFAULT_SIDEORB_URL;
   }
 }
-function normalize(value: unknown = {}): Settings {
+// Older profiles have one key and no owner. Pairing used to overwrite the
+// selected provider, so a paired profile alone cannot identify that key.
+function keyProvider(
+  input: Partial<ContextSettings>,
+): ContextSettings["aiKeyProvider"] {
+  if (input.aiKeyProvider !== undefined)
+    return pick(input.aiKeyProvider, ["deepseek", "gemini"], "unknown");
+  if (input.sideorbToken) return "unknown";
+  if (
+    input.translationProvider === "gemini" ||
+    input.translationProvider === "deepseek"
+  )
+    return input.translationProvider;
+  if (
+    input.translationProvider === undefined ||
+    input.translationProvider === "auto"
+  )
+    return "deepseek";
+  return "unknown";
+}
+function normalize(value: unknown = {}): ContextSettings {
   const input = (
     value && typeof value === "object" ? value : {}
-  ) as Partial<Settings>;
+  ) as Partial<ContextSettings>;
+  const aiApiKey =
+    typeof input.aiApiKey === "string" ? input.aiApiKey.trim() : "";
   return {
     ...defaults,
-    aiApiKey: typeof input.aiApiKey === "string" ? input.aiApiKey.trim() : "",
+    aiApiKey,
+    aiKeyProvider: aiApiKey ? keyProvider(input) : "unknown",
     supadataApiKey:
       typeof input.supadataApiKey === "string"
         ? input.supadataApiKey.trim()

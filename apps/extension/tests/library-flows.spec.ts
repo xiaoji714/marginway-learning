@@ -106,6 +106,8 @@ test("library search handles Enter/empty results, exports a backup and reports I
   });
   const query = f.w.document.querySelector("#query");
   query.value = "distinctive";
+  query.dispatchEvent(new f.w.KeyboardEvent("keydown", { key: "Enter", isComposing: true }));
+  expect(f.messages.some((m) => m.command === "search")).toBe(false);
   query.dispatchEvent(new f.w.KeyboardEvent("keydown", { key: "Enter" }));
   await tick();
   await tick();
@@ -157,12 +159,24 @@ test("review errors re-enable rating buttons, success updates scheduling", async
     word: "context",
   }).vocabulary;
   await tick();
-  click(f.w, "今日复习");
+  click(f.w, "学习统计");
+  await tick();
+  expect(f.w.document.querySelector(".review-summary").textContent).toContain("1 个生词待复习");
+  click(f.w, "开始复习");
   await tick();
   await tick();
-  click(f.w, "显示答案");
+  click(f.w, "查看释义");
+  f.w.document.querySelector("#query").value = "unsubmitted";
+  f.notify();
+  await tick();
+  await tick();
+  expect(f.w.document.querySelector(".review-answer").hidden).toBe(false);
+  expect(f.w.document.querySelector(".review-rating").textContent).toContain("10 分钟后");
+  expect(f.w.document.querySelector(".review-rating").textContent).toContain("1 天后");
+  expect(f.w.document.querySelector(".review-rating").textContent).toContain("2 天后");
   f.fail("reviews.record");
-  click(f.w, "有点难");
+  f.w.document.querySelector('[data-rating="hard"]').click();
+  expect(f.messages.at(-1).params.rating).toBe("hard");
   await tick();
   expect(f.w.document.querySelector("#status").textContent).toContain(
     "simulated failure",
@@ -173,13 +187,38 @@ test("review errors re-enable rating buttons, success updates scheduling", async
     ),
   ).toBe(true);
   f.fail("");
-  click(f.w, "记住了");
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const send = f.w.chrome.runtime.sendMessage;
+  let attempts = 0;
+  f.w.chrome.runtime.sendMessage = async (request: any) => {
+    if (request.command === "reviews.record") {
+      attempts++;
+      await hold;
+    }
+    return send(request);
+  };
+  f.w.document.querySelector('[data-rating="good"]').click();
+  f.w.document.querySelector('[data-rating="again"]').click();
+  const first = f.w.document.querySelector(".review-card");
+  f.notify();
+  await expect.poll(() => f.w.document.querySelector(".review-card") !== first).toBe(true);
+  f.w.document.querySelector('[data-rating="again"]').click();
+  expect(attempts).toBe(1);
+  release();
   await tick();
   await tick();
+  expect(f.messages.filter((m) => m.command === "reviews.record")).toHaveLength(2);
   expect(f.execute("vocabulary.list", { due: true }).items).toHaveLength(0);
+  expect(f.execute("records.get", { id: v.id }).intervalDays).toBe(2);
   expect(f.w.document.querySelector("#content").textContent).toContain(
-    "今天的复习已完成",
+    "暂时没有到期的生词",
   );
+  click(f.w, "学习统计");
+  await tick();
+  expect(f.w.document.querySelector(".review-summary").textContent).toContain("暂时没有到期的生词");
 });
 
 test("job cancellation reports failure then succeeds and retains history", async () => {
@@ -296,7 +335,7 @@ test("timed source links, missing legacy provenance and task states render reada
     m.command === "notes.list"
       ? { ok: true, result: { items: variants, next: null } }
       : original(m);
-  click(f.w, "思考笔记");
+  click(f.w, "笔记");
   await tick();
   await tick();
   expect(f.w.document.querySelector("#content").textContent).toContain(
@@ -392,15 +431,15 @@ test("resource details stay current across empty records, deletion and late list
         )
       : original(m);
   click(f.w, "全部资源");
-  click(f.w, "思考笔记");
+  click(f.w, "笔记");
   await tick();
   release();
   await tick();
   expect(f.w.document.querySelector("#breadcrumbs").textContent).toContain(
-    "思考笔记",
+    "笔记",
   );
   f.w.document.querySelector("#breadcrumbs").remove();
-  click(f.w, "单词簿");
+  click(f.w, "生词");
   await tick();
   expect(f.w.document.querySelector("#content").textContent).toContain(
     "从遇见一个词开始",
@@ -471,16 +510,16 @@ test("legacy empty fields and video resources retain editing and deletion action
   expect(f.w.document.querySelector("dialog textarea").value).toBe("");
   click(f.w, "取消");
   f.fail("records.get");
-  click(f.w, "编辑单词");
+  click(f.w, "编辑生词");
   await tick();
   expect(f.w.document.querySelector("#status").textContent).toBe(
     "simulated failure",
   );
   f.fail("");
-  click(f.w, "单词簿");
+  click(f.w, "生词");
   await tick();
   await tick();
-  click(f.w, "编辑单词");
+  click(f.w, "编辑生词");
   expect(f.w.document.querySelector("dialog input").value).toBe("context");
   click(f.w, "取消");
   const blank = {
@@ -572,9 +611,9 @@ test("late record details cannot overwrite a newer list or resource view", async
         : original(m);
   };
   delay(a.id);
-  click(f.w, "思考笔记");
+  click(f.w, "笔记");
   await expect.poll(() => !!release).toBe(true);
-  click(f.w, "单词簿");
+  click(f.w, "生词");
   await tick();
   await release();
   await tick();
@@ -587,7 +626,7 @@ test("late record details cannot overwrite a newer list or resource view", async
   delay(r.id);
   click(f.w, "查看资源记录");
   await expect.poll(() => !!release).toBe(true);
-  click(f.w, "单词簿");
+  click(f.w, "生词");
   await tick();
   await release();
   await tick();
@@ -600,11 +639,25 @@ test("late record details cannot overwrite a newer list or resource view", async
   delay(a.id);
   click(f.w, "查看资源记录");
   await expect.poll(() => !!release).toBe(true);
-  click(f.w, "单词簿");
+  click(f.w, "生词");
   await tick();
   await release();
   await tick();
   expect(f.w.document.querySelector("#content").textContent).toContain(
     "从遇见一个词开始",
   );
+});
+
+test("an empty library teaches the reading flow without creating learning records", async () => {
+  const f = fixture();
+  await tick();
+  const content = f.w.document.querySelector("#content");
+  expect(content.querySelector(".first-read mark").textContent).toBe("context");
+  expect(content.textContent).toContain("书架 → 导入");
+  expect(content.querySelector(".stats-grid")).toBeNull();
+  expect(f.execute("vocabulary.list").total).toBe(0);
+  f.execute("resources.upsert", { url: "https://example.com/saved", title: "Saved" });
+  f.notify();
+  await expect.poll(() => Boolean(content.querySelector(".stats-grid"))).toBe(true);
+  expect(content.querySelector(".first-read")).toBeNull();
 });

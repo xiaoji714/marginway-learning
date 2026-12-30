@@ -358,6 +358,68 @@ test("providers support Gemini Flash, DeepSeek web batch, Google error cases, an
   ).toContain("谷歌翻译未返回有效文本");
 });
 
+test("pairing preserves Gemini key ownership and sends subtitles only to the chosen service", async () => {
+  const calls: { url: string; auth: string; body: any }[] = [];
+  const f = mobileWorker({
+    settings: { aiApiKey: "synthetic-gemini", translationProvider: "gemini" },
+    fetchReply: async (url, init) => {
+      const body = JSON.parse(init.body);
+      calls.push({ url, auth: init.headers.Authorization, body });
+      if (url.endsWith("/v1/auth/pair"))
+        return { ok: true, json: async () => ({ token: "synthetic-brain" }) };
+      const source = body.segments ?? JSON.parse(body.messages[1].content).segments;
+      const output = { segments: [{ id: source[0].id, text: "译文" }] };
+      return {
+        ok: true,
+        json: async () => body.segments ? output : {
+          choices: [{ message: { content: JSON.stringify(output) } }],
+        },
+      };
+    },
+  });
+  await tick();
+  const rpc = async (command: string, params: any) => {
+    const response = await f.request({ lc: "rpc", command, params });
+    expect(response.ok).toBe(true);
+    return response.result;
+  };
+  const resource = await rpc("resources.upsert", {
+    url: "https://example.com/transcript",
+    title: "Reading",
+  });
+  const resourceId = resource.id;
+  async function translate(quote: string) {
+    const anchor = await rpc("anchors.upsert", { resourceId, quote, start: 0 });
+    const job = await rpc("jobs.submit", { type: "translate", resourceId, anchorIds: [anchor.id] });
+    await tick();
+    return rpc("jobs.get", { id: job.id });
+  }
+  expect((await translate("before")).status).toBe("done");
+  const paired = await f.request({
+    lc: "pairSideOrb", url: "https://brain.example", pairCode: "synthetic-code",
+  });
+  expect(paired.ok).toBe(true);
+  await f.request({ lc: "saveStyle", style: "blur" });
+  expect(calls).toHaveLength(2);
+  expect(f.storage.context_settings).toMatchObject({
+    aiApiKey: "synthetic-gemini", aiKeyProvider: "gemini", translationProvider: "sideorb",
+  });
+  expect(JSON.stringify(await f.request({ lc: "pageConfig" }))).not.toContain("synthetic-");
+  expect((await translate("paired")).status).toBe("done");
+  expect(calls[2]!.body).toMatchObject({ mode: "page", segments: [{ text: "paired" }] });
+  f.storage.context_settings.translationProvider = "deepseek";
+  expect((await translate("mismatch")).error).toContain("不匹配");
+  f.storage.context_settings.translationProvider = "auto";
+  expect((await translate("back")).status).toBe("done");
+  expect(calls.map(({ url, auth }) => [new URL(url).hostname, auth])).toEqual([
+    ["generativelanguage.googleapis.com", "Bearer synthetic-gemini"],
+    ["brain.example", undefined],
+    ["brain.example", "Bearer synthetic-brain"],
+    ["generativelanguage.googleapis.com", "Bearer synthetic-gemini"],
+  ]);
+  expect(JSON.stringify(calls.slice(1, 3))).not.toContain("synthetic-gemini");
+});
+
 test("SideOrb local brain pairing, batch translation, lookup, and askSideOrb work end-to-end", async () => {
   // Pair success + default label fallback + URL allowlist normalization
   let pairReply: any = { token: "sorb_tok_1", runtime: { label: "Termux Agy 本机大脑" } };
@@ -397,7 +459,7 @@ test("SideOrb local brain pairing, batch translation, lookup, and askSideOrb wor
   // Pair success with fallback label + https & localhost URLs
   pairReply = { token: "sorb_tok_fallback" };
   const p1 = await f.request({ lc: "pairSideOrb", url: "http://localhost:8787/", pairCode: "SIDEORB-LOCAL" });
-  expect(p1.result.label).toBe("SideOrb 本机大脑");
+  expect(p1.result.label).toBe("SideOrb 大脑");
   expect(p1.result.url).toBe("http://localhost:8787");
 
   pairReply = { token: "sorb_tok_1", runtime: { label: "Termux Agy 本机大脑" } };
@@ -436,7 +498,7 @@ test("SideOrb local brain pairing, batch translation, lookup, and askSideOrb wor
   translateReply = { ok: true };
   expect(
     (await f.request({ lc: "translatePage", segments: [{ id: "b0", text: "X" }] })).result.error,
-  ).toContain("SideOrb 未返回有效译文");
+  ).toContain("SideOrb 大脑未返回有效译文");
 
   // SideOrb lookup via jobs.submit (with and without anchor.context)
   const res = await f.request({
@@ -475,7 +537,7 @@ test("SideOrb local brain pairing, batch translation, lookup, and askSideOrb wor
     await tick();
     const got = await f.request({ lc: "rpc", command: "jobs.get", params: { id: job2.result.id } });
     if (got.result.status === "error") {
-      expect(got.result.error).toContain("SideOrb 未返回有效释义");
+      expect(got.result.error).toContain("SideOrb 大脑未返回有效释义");
       break;
     }
   }
@@ -496,14 +558,14 @@ test("SideOrb local brain pairing, batch translation, lookup, and askSideOrb wor
   expect(ask2.result).toEqual({ answer: "简明回答", itemId: "" });
 
   askReply = { ok: true, item: {} };
-  expect((await f.request({ lc: "askSideOrb", question: "q" })).error).toContain("SideOrb 未返回回答内容");
+  expect((await f.request({ lc: "askSideOrb", question: "q" })).error).toContain("SideOrb 大脑未返回回答内容");
 
   // Missing SideOrb token errors for translate & ask
   const unauth = mobileWorker({ settings: { translationProvider: "sideorb", sideorbToken: "" } });
   expect(
     (await unauth.request({ lc: "translatePage", segments: [{ id: "b0", text: "Hello" }] })).result.error,
-  ).toContain("配对连接 SideOrb");
-  expect((await unauth.request({ lc: "askSideOrb", question: "q" })).error).toContain("配对连接 SideOrb");
+  ).toContain("在语境设置中配对 SideOrb 大脑");
+  expect((await unauth.request({ lc: "askSideOrb", question: "q" })).error).toContain("在语境设置中配对 SideOrb 大脑");
 });
 
 test("persistent page cache, offline capture/export, shelf open, and offline-mirror canonical RPC", async () => {
@@ -579,7 +641,7 @@ test("persistent page cache, offline capture/export, shelf open, and offline-mir
   exportPayload = { filename: "x.md", downloadPath: "/offline/exports/x.md" };
   expect((await f.request({ lc: "exportStudyDeck" })).result.markdown).toBe("");
   exportPayload = {};
-  expect((await f.request({ lc: "exportStudyDeck" })).error).toContain("导出拾页文档失败");
+  expect((await f.request({ lc: "exportStudyDeck" })).error).toContain("导出双语文档失败");
 
   // Open offlineShelf (both success and rejected tabs.create)
   f.send({ lc: "open", target: "offlineShelf" });

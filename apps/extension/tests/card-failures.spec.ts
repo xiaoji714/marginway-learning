@@ -119,7 +119,7 @@ test("closing during lookup and save prevents late results from altering another
   });
   const first = create();
   await expect.poll(() => !!resolveLookup).toBe(true);
-  button(first, "收藏单词").click();
+  button(first, "收藏生词").click();
   await tick();
   button(first, "关闭").click();
   resolveLookup({ status: "done", result: "Late" });
@@ -194,7 +194,7 @@ test("completed lookup goes into the short discussion request and redundant coll
     calls.find((m) => m.command === "discussions.create").params
       .selectionTranslation,
   ).toBe("释义");
-  button(card, "收藏单词").click();
+  button(card, "收藏生词").click();
   await tick();
   occurrences({ items: [], next: null });
   await tick();

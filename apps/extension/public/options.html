@@ -3,139 +3,207 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Marginway · 语境 · 设置</title>
+    <title>语境 · Marginway · 设置</title>
     <link rel="stylesheet" href="app.css" />
     <style>
       main {
-        max-width: 640px;
-        margin: 48px auto;
-        padding: 24px;
+        max-width: 660px;
+        margin: 0 auto;
+        padding: clamp(12px, 4vw, 28px);
+        padding-bottom: 0;
+        font-size: 15px;
+      }
+      .top, .pair-row, .save-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+        flex-wrap: wrap;
+      }
+      .top a, summary {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+      }
+      .top strong {
+        font-size: 16px;
+      }
+      h1 {
+        margin: 12px 0 18px;
+      }
+      h2, summary {
+        font-size: 18px;
+        font-weight: 650;
+      }
+      fieldset {
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+        border: 0;
+      }
+      section, details {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: clamp(16px, 4vw, 22px);
+        margin-bottom: 14px;
+      }
+      details {
+        padding-block: 8px;
+      }
+      summary {
+        display: list-item;
+        cursor: pointer;
+        line-height: 44px;
+      }
+      details[open] {
+        padding-bottom: 20px;
       }
       label {
         display: block;
-        margin: 24px 0;
+        margin-top: 16px;
+        font-weight: 600;
       }
-      input,
-      select {
+      input, select {
         display: block;
         width: 100%;
-        margin-top: 8px;
-        padding: 10px 12px;
+        min-height: 46px;
+        margin-top: 6px;
+        padding: 9px 10px;
         border: 1px solid var(--line);
-        border-radius: 7px;
-        background: var(--surface);
+        border-radius: 10px;
+        background: var(--paper);
         color: var(--ink);
-        font: inherit;
+        font: 400 16px/1.5 system-ui, sans-serif;
+        scroll-margin-block: 84px;
       }
-      .inline-row {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        flex-wrap: wrap;
-        margin-top: 10px;
-      }
-      h1 {
-        font-size: 28px;
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
       }
       .help {
+        margin-top: 6px;
         font-size: 14px;
-        color: #637870;
-        line-height: 1.7;
+        color: var(--muted);
+      }
+      code {
+        display: block;
+        overflow-wrap: anywhere;
+        user-select: all;
+        font-size: 14px;
+      }
+      .pair-row {
+        margin-top: 16px;
+        justify-content: flex-start;
+      }
+      button {
+        min-height: 46px;
+        border-radius: 12px;
+        padding-inline: 18px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .save-row {
+        position: sticky;
+        bottom: 0;
+        padding: 12px 0 max(12px, env(safe-area-inset-bottom));
+        background: var(--paper);
+        border-top: 1px solid var(--line);
+      }
+      [role="status"] {
+        flex: 1 1 110px;
+        overflow-wrap: anywhere;
+        color: var(--accent);
+        font-size: 14px;
       }
     </style>
   </head>
   <body>
     <main>
-      <a href="library.html">Marginway · 语境 · 学习资料库</a>
-      <h1>连接学习服务</h1>
-      <p class="help">
-        密钥仅保存在当前浏览器个人资料中。可直连本机 SideOrb 大脑（免 API Key，复用 Termux Agent），未配对时自动使用免费谷歌翻译。
-      </p>
+      <div class="top">
+        <strong>语境 · Marginway</strong>
+        <a href="library.html">打开浏览器资料库</a>
+      </div>
+      <h1>语境设置</h1>
       <form id="settings">
-        <label
-          >网页翻译引擎
-          <select id="translationProvider">
-            <option value="auto">自动（优先 AI / SideOrb，无配置用免费谷歌）</option>
-            <option value="sideorb">SideOrb 本机大脑（Termux Agent，免 API Key）</option>
-            <option value="google">免费谷歌翻译（免密钥，极速）</option>
-            <option value="deepseek">DeepSeek V4 Flash</option>
-            <option value="gemini">Google Gemini 2.5 Flash</option>
-          </select>
-        </label>
-        <label
-          >双语译文样式
-          <select id="translationStyle">
-            <option value="quote">森绿引用线（推荐）</option>
-            <option value="blur">模糊学习模式（点击显示译文）</option>
-            <option value="dim">柔和弱化</option>
-          </select>
-        </label>
-        <label
-          >资料存储模式
-          <select id="storageMode">
-            <option value="auto">自动（桌面 SQLite / 手机浏览器独立存储）</option>
-            <option value="local">浏览器独立存储（手机或无本机服务）</option>
-            <option value="native">本机 SQLite 桥接（桌面端）</option>
-          </select>
-        </label>
-        <hr />
-        <h2>SideOrb 本机大脑</h2>
-        <label
-          >SideOrb 服务地址<input
-            id="sideorbUrl"
-            type="url"
-            placeholder="http://127.0.0.1:8787"
-            autocomplete="off"
-            spellcheck="false"
-        /></label>
-        <label
-          >配对码<input
-            id="sideorbPairCode"
-            type="password"
-            placeholder="SIDEORB-LOCAL"
-            autocomplete="off"
-            spellcheck="false"
-        /></label>
-        <div class="inline-row">
-          <button id="pairSideOrb" type="button">配对连接 SideOrb</button>
-          <span id="sideorbStatus" class="help" role="status" aria-live="polite">未配对</span>
-        </div>
-        <hr />
-        <label
-          >Supadata API Key<input
-            id="supadataApiKey"
-            type="password"
-            autocomplete="off"
-            spellcheck="false"
-        /></label>
-        <p class="help">
-          获取 YouTube 原生字幕。<a
-            href="https://dash.supadata.ai"
-            target="_blank"
-            rel="noreferrer"
-            >管理 Supadata 密钥</a
-          >
-        </p>
-        <label
-          >AI 翻译 API Key（DeepSeek / Gemini）<input
-            id="aiApiKey"
-            type="password"
-            autocomplete="off"
-            spellcheck="false"
-        /></label>
-        <p class="help">
-          可填 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">DeepSeek</a> 或 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio (Gemini)</a> 密钥；留空则自动使用 SideOrb 或免费谷歌翻译。
-        </p>
-        <button class="primary" type="submit">保存设置</button>
-        <p id="status" role="status" aria-live="polite"></p>
+        <fieldset disabled>
+          <section aria-labelledby="reading">
+            <h2 id="reading">网页与字幕翻译</h2>
+            <p class="help">划词会自动查词。翻译服务会收到选文或网页段落，部分服务还会收到标题和上下文。</p>
+            <label>翻译服务
+              <select id="translationProvider" aria-describedby="providerHint">
+                <option value="auto">自动选择</option>
+                <option value="sideorb">SideOrb 大脑</option>
+                <option value="google">Google 翻译</option>
+                <option value="deepseek">DeepSeek V4 Flash</option>
+                <option value="gemini">Gemini 2.5 Flash</option>
+              </select>
+            </label>
+            <p class="help" id="providerHint">自动选择会用密钥对应的服务。没有密钥时，优先使用已配对的 SideOrb 大脑，否则仅网页和划词使用 Google 翻译。</p>
+            <label>双语对照样式
+              <select id="translationStyle">
+                <option value="quote">引用线</option>
+                <option value="blur">轻触显示译文</option>
+                <option value="dim">淡化译文</option>
+              </select>
+            </label>
+          </section>
+          <section aria-labelledby="brain">
+            <h2 id="brain">SideOrb 大脑</h2>
+            <p class="help">配对后，网页、划词和字幕翻译会切换到 SideOrb 大脑。翻译字幕时会发送视频标题和字幕内容。已保存的模型密钥不会发送给大脑。</p>
+            <label>服务地址
+              <input id="sideorbUrl" type="url" required placeholder="http://127.0.0.1:8787" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            </label>
+            <label>配对码
+              <input id="sideorbPairCode" type="password" placeholder="本机默认配对码可留空" autocomplete="off" spellcheck="false" />
+            </label>
+            <div class="pair-row">
+              <button id="pairSideOrb" type="button">配对大脑</button>
+              <span id="sideorbStatus" role="status" aria-live="polite">未配对</span>
+            </div>
+          </section>
+          <section aria-labelledby="records">
+            <h2 id="records">学习资料</h2>
+            <p class="help">手机 Vivaldi 默认把生词、笔记和复习进度保存在浏览器本地。配对不会自动同步到 SideOrb App，浏览器离线书架也与 App 书架分开。</p>
+            <label>资料库存储位置
+              <select id="storageMode" aria-describedby="storageHint">
+                <option value="auto">自动选择</option>
+                <option value="local">当前浏览器</option>
+                <option value="native">本机 SQLite 桥接</option>
+              </select>
+            </label>
+            <p id="storageHint" class="help">切换位置不会迁移记录。可在资料库导出备份。</p>
+          </section>
+          <details>
+            <summary>翻译与字幕密钥</summary>
+            <p class="help">密钥保存在当前浏览器配置中，仅用于请求对应服务。</p>
+            <label>DeepSeek 或 Gemini API Key
+              <input id="aiApiKey" type="password" autocomplete="off" spellcheck="false" />
+            </label>
+            <label>密钥所属服务
+              <select id="aiKeyProvider">
+                <option value="unknown">请选择密钥所属服务</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="gemini">Gemini</option>
+              </select>
+            </label>
+            <p class="help">可在 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Gemini</a> 或 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">DeepSeek</a> 获取密钥。切换翻译服务会保留原密钥。选择 Google 翻译时，字幕仍使用密钥对应的服务。</p>
+            <label>Supadata API Key
+              <input id="supadataApiKey" type="password" autocomplete="off" spellcheck="false" />
+            </label>
+            <p class="help">获取 YouTube 原生字幕时，会把视频网址发给 <a href="https://dash.supadata.ai" target="_blank" rel="noreferrer">Supadata</a>。</p>
+          </details>
+          <details>
+            <summary>本机桥接</summary>
+            <p class="help">配置 SQLite 桥接时使用此扩展 ID</p>
+            <code id="extensionId"></code>
+          </details>
+          <div class="save-row">
+            <p id="status" role="status" aria-live="polite"></p>
+            <button class="primary" type="submit">保存设置</button>
+          </div>
+        </fieldset>
       </form>
-      <hr />
-      <h2>本机服务</h2>
-      <p class="help">安装桌面本机桥接时需要此扩展 ID：</p>
-      <code id="extensionId"></code>
-      <p class="help">
-        资源、笔记与复习数据通过资料库页面导出；修改密钥不会清除学习记录。
-      </p>
     </main>
     <script src="settings.js"></script>
     <script src="options.js"></script>

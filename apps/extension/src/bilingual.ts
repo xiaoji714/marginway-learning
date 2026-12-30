@@ -20,22 +20,39 @@ html[data-mw-dark="true"] .mw-bilingual-block{color:#a8cbb9;border-left-color:#5
 .mw-bilingual-block .katex,.mw-bilingual-block mjx-container,.mw-bilingual-block code{font-style:normal}
 .mw-bilingual-pending{opacity:0.58;font-size:0.86em}
 `;
-  const FAB_CSS = `:host{all:initial;position:fixed;right:10px;bottom:84px;z-index:2147483645;font-family:system-ui,-apple-system,sans-serif;user-select:none}
+  const FAB_CSS = `:host{all:initial;position:fixed;right:10px;bottom:min(76px,10dvh);z-index:2147483645;font-family:system-ui,-apple-system,sans-serif;user-select:none}
 *{box-sizing:border-box}
 .stack{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .pill{display:flex;align-items:center;background:#fcfcf8;border:1px solid #c9d8cf;border-radius:999px;box-shadow:0 6px 24px rgba(24,59,54,.18);overflow:hidden}
 button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36;display:inline-flex;align-items:center;justify-content:center}
-.main{gap:6px;padding:9px 13px;font-size:14px;font-weight:650;min-height:42px}
+.main{gap:6px;padding:9px 13px;font-size:14px;font-weight:650;min-height:44px;min-width:44px}
 .main.active{background:#28564a;color:#fff}
 .dot{width:7px;height:7px;border-radius:50%;background:#79c99e}
-.more{padding:9px 11px;min-height:42px;border-left:1px solid #dce4de;font-size:15px;color:#4f6b5f}
-.lookup{background:#28564a;color:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(24,59,54,.24);min-height:38px}
-.menu{background:#fcfcf8;border:1px solid #c9d8cf;border-radius:14px;padding:8px;width:196px;box-shadow:0 12px 32px rgba(24,59,54,.22);display:flex;flex-direction:column;gap:4px}
-.menu-title{font-size:11px;color:#67766e;padding:4px 8px 2px;letter-spacing:.06em}
-.menu button{justify-content:flex-start;padding:8px 10px;border-radius:8px;font-size:13px;min-height:36px}
-.menu button:hover,.menu button.selected{background:#eaf0e7;color:#1d443a;font-weight:600}
-.sep{height:1px;background:#e4ebe5;margin:4px 2px}
-.toast{background:#203d36;color:#fff;padding:7px 12px;border-radius:10px;font-size:12px;max-width:240px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.22)}
+.more{padding:9px 11px;min-height:44px;min-width:44px;border-left:1px solid #dce4de;font-size:15px;color:#4f6b5f}
+.lookup{background:#28564a;color:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(24,59,54,.24);min-height:44px}
+.menu{background:#fcfcf8;border:1px solid #c9d8cf;border-radius:20px;padding:10px;width:min(274px,calc(100vw - 20px));max-height:calc(90dvh - 70px);overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 36px rgba(24,59,54,.19);color:#203d36}
+.menu-title{font-size:12px;font-weight:600;color:#536960;padding:5px 10px;letter-spacing:.03em}
+.menu button{display:flex;width:100%;justify-content:flex-start;padding:9px 10px;border-radius:11px;font-size:15px;min-height:44px;line-height:1.45;text-align:left}
+button{touch-action:manipulation}
+button:disabled{opacity:.55;cursor:default}
+button:active,.menu button:hover,.menu button.selected{background:#e4eee6;color:#1d443a}
+button:focus-visible{outline:2px solid #39845e;outline-offset:-3px}
+.menu button.selected{font-weight:650}
+.styles{display:flex;gap:3px}
+.styles button{font-size:13px;justify-content:center;white-space:nowrap;padding:6px}
+.menu button[data-caption]{display:block}
+.menu button[data-caption]::after{display:block;content:attr(data-caption);font-size:12px;color:#536960;margin-top:2px}
+.sep{height:1px;background:#dce4de;margin:6px 4px}
+.toast{background:#203d36;color:#fff;padding:10px 14px;border-radius:14px;font-size:14px;max-width:min(306px,calc(100vw - 20px));overflow-wrap:anywhere;line-height:1.55;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+@media(prefers-color-scheme:dark){
+.menu,.pill{background:#1d2522;color:#f3f7f4;border-color:#404e48}
+button,.more{color:#f3f7f4;border-color:#404e48}
+.menu-title,.menu button[data-caption]::after{color:#b0c6ba}
+.menu button:hover,.menu button.selected,button:active{background:#344f42;color:#e2ffec}
+.sep{background:#404e48}
+.toast,.main.active,.lookup{background:#bce5cd;color:#173c2c}
+.dot{background:#24784c}
+}
 [hidden]{display:none!important}`;
 
   function tokenToMarkdown(node: Node): string {
@@ -143,6 +160,7 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
     let lookupBtn: HTMLButtonElement | null = null;
     let toastEl: HTMLElement | null = null;
     let selectionHandler: (() => void) | null = null;
+    let dismissMenu: (() => void) | undefined;
     let toastTimer: ReturnType<typeof setTimeout> | null = null;
     const cache = new Map<string, string>();
     const inflight = new Set<HTMLElement>();
@@ -156,7 +174,7 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         if (toastEl) toastEl.hidden = true;
-      }, 3200);
+      }, 5200);
     }
 
     function ensureStyle() {
@@ -179,12 +197,14 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
         dot.className = "dot";
         mainBtn.append(dot);
       }
-      mainBtn.append(document.createTextNode(active ? "双语" : "语"));
+      mainBtn.append(document.createTextNode("双语"));
       mainBtn.setAttribute("aria-pressed", String(active));
       for (const b of menuEl!.querySelectorAll<HTMLButtonElement>(
         "[data-style]",
-      ))
+      )) {
         b.classList.toggle("selected", b.dataset.style === style);
+        b.setAttribute("aria-pressed", String(b.dataset.style === style));
+      }
     }
 
     function renderTranslation(el: HTMLElement, text: string, tokens: Node[]) {
@@ -340,7 +360,7 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
       for (let i = 0; i < todo.length; i += batchSize) {
         const chunk = todo.slice(i, i + batchSize);
         showToast(
-          `正在预翻译整页（${Math.min(i + chunk.length, todo.length)}/${todo.length}）…`,
+          `正在翻译全文（${Math.min(i + chunk.length, todo.length)}/${todo.length}）…`,
         );
         const items = chunk.map((el, idx) => ({
           id: `p${idx}`,
@@ -353,7 +373,7 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
           segments: items.map((x) => ({ id: x.id, text: x.text })),
         });
         if (!reply?.ok || !reply.result?.success) {
-          throw new Error(reply?.result?.error || reply?.error || "预翻译失败");
+          throw new Error(reply?.result?.error || reply?.error || "翻译未完成");
         }
         const byId = new Map<string, string>(
           reply.result.segments.map((s: { id: string; text: string }) => [
@@ -373,21 +393,24 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
 
     async function saveOfflinePack() {
       const url = canonicalPageUrl();
-      showToast("正在离线打包网页（保留 3D 与资源）…");
+      showToast("正在保存网页和可用资源…");
       try {
         const cap = await chrome.runtime.sendMessage({
           lc: "captureOffline",
           url,
           title: document.title,
         });
-        if (!cap?.ok) throw new Error(cap?.error || "离线抓取失败");
+        if (!cap?.ok) throw new Error(cap?.error || "网页未保存，请检查 SideOrb 大脑连接");
         const blocks = collectBlocks(document.body);
-        if (blocks.length) await pretranslateAll(blocks);
-        showToast(
-          `已离线保存（${cap.result.snapshot.assetCount} 个资源）并完成双语预翻 ✓`,
-        );
+        try {
+          if (blocks.length) await pretranslateAll(blocks);
+        } catch {
+          showToast("网页已存到浏览器离线书架。译文未完成，重新打开网页后可再试。");
+          return;
+        }
+        showToast("网页已存到浏览器离线书架。部分互动内容可能仍需联网。");
       } catch (e) {
-        showToast(e.message || "离线保存失败");
+        showToast(e.message || "网页未保存，请稍后重试");
       }
     }
 
@@ -428,15 +451,15 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
           title: document.title,
           blocks: exportedBlocks,
         });
-        if (!res?.ok) throw new Error(res?.error || "导出拾页失败");
+        if (!res?.ok) throw new Error(res?.error || "双语文档导出失败");
         if (res.result.writtenToShared) {
-          showToast("已导出双语版到拾页目录 StudyDeck-Inbox ✓");
+          showToast("已存到 Documents/StudyDeck-Inbox。在 SideOrb 的「书架 → 导入」中选择 .md 文件。");
         } else {
-          showToast("已生成双语 Markdown，正在下载（可在拾页→手机文件导入）");
+          showToast("请下载 .md 文件，再到 SideOrb 的「书架 → 导入」中选择它。");
           window.open(res.result.downloadUrl, "_blank", "noopener");
         }
       } catch (e) {
-        showToast(e.message || "导出拾页失败");
+        showToast(e.message || "双语文档导出失败");
       }
     }
 
@@ -452,11 +475,12 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
       stack.className = "stack";
       toastEl = document.createElement("div");
       toastEl.className = "toast";
+      toastEl.setAttribute("role", "status");
       toastEl.hidden = true;
       lookupBtn = document.createElement("button");
       lookupBtn.className = "lookup";
       lookupBtn.type = "button";
-      lookupBtn.textContent = "语 · 查词与笔记";
+      lookupBtn.textContent = "查词与笔记";
       lookupBtn.hidden = !selectionHandler;
       lookupBtn.onclick = () => {
         const fn = selectionHandler;
@@ -466,119 +490,150 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
       menuEl = document.createElement("div");
       menuEl.className = "menu";
       menuEl.hidden = true;
-      const title = document.createElement("div");
-      title.className = "menu-title";
-      title.textContent = "译文样式";
-      menuEl.append(title);
-      for (const [key, label] of [
-        ["quote", "森绿引用线"],
-        ["blur", "模糊学习模式"],
-        ["dim", "柔和弱化"],
-      ] as const) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.dataset.style = key;
-        b.textContent = label;
-        b.onclick = () => {
-          setStyle(key);
-          menuEl!.hidden = true;
-          void chrome.runtime
-            .sendMessage({ lc: "saveStyle", style: key })
-            .catch(() => {});
-        };
-        menuEl.append(b);
-      }
-      const sep = document.createElement("div");
-      sep.className = "sep";
-      menuEl.append(sep);
-      const offTitle = document.createElement("div");
-      offTitle.className = "menu-title";
-      offTitle.textContent = "离线与拾页";
-      menuEl.append(offTitle);
-      for (const [label, action] of [
-        ["离线保存（保留 3D）", () => saveOfflinePack()],
-        ["存双语版到拾页 (.md)", () => exportToStudyDeck()],
-        [
-          "打开离线书架",
-          () =>
-            chrome.runtime.sendMessage({ lc: "open", target: "offlineShelf" }),
-        ],
-      ] as const) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = label;
-        b.onclick = () => {
-          menuEl!.hidden = true;
-          void action();
-        };
-        menuEl.append(b);
-      }
-      const sep2 = document.createElement("div");
-      sep2.className = "sep";
-      menuEl.append(sep2);
-      for (const [label, action] of [
-        [
-          "学习资料库",
-          () => chrome.runtime.sendMessage({ lc: "open", target: "library" }),
-        ],
-        [
-          "翻译与模型设置",
-          () => chrome.runtime.sendMessage({ lc: "open", target: "options" }),
-        ],
-        [
-          "暂时隐藏悬浮球",
-          () => {
-            hidden = true;
-            destroy();
-          },
-        ],
-      ] as const) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = label;
-        b.onclick = () => {
-          menuEl!.hidden = true;
-          void action();
-        };
-        menuEl.append(b);
-      }
+      const onShelf = !!document.querySelector("main[data-sideorb-shelf]");
       const pill = document.createElement("div");
       pill.className = "pill";
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "more";
+      more.textContent = onShelf ? "语境 ⋯" : "⋯";
+      more.setAttribute("aria-label", "语境阅读菜单");
+      more.setAttribute("aria-expanded", "false");
+      menuEl.id = "reading-menu";
+      more.setAttribute("aria-controls", menuEl.id);
+
+      const closeMenu = () => {
+        menuEl!.hidden = true;
+        more.setAttribute("aria-expanded", "false");
+        document.removeEventListener("pointerdown", outside, true);
+        document.removeEventListener("keydown", escape, true);
+      };
+      dismissMenu = closeMenu;
+      function outside(event: Event) {
+        if (!event.composedPath().includes(host!)) closeMenu();
+      }
+      function escape(event: KeyboardEvent) {
+        if (event.key === "Escape") {
+          closeMenu();
+          more.focus();
+        }
+      }
+      more.onclick = () => {
+        if (!menuEl!.hidden) return closeMenu();
+        refreshConfig();
+        menuEl!.hidden = false;
+        more.setAttribute("aria-expanded", "true");
+        document.addEventListener("pointerdown", outside, true);
+        document.addEventListener("keydown", escape, true);
+      };
+      function section(text: string) {
+        const title = document.createElement("div");
+        title.className = "menu-title";
+        title.textContent = text;
+        menuEl!.append(title);
+        return title;
+      }
+      function divider() {
+        const sep = document.createElement("div");
+        sep.className = "sep";
+        menuEl!.append(sep);
+      }
+      function item(label: string, action: () => unknown, caption?: string) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        if (caption) button.dataset.caption = caption;
+        button.onclick = () => {
+          closeMenu();
+          action();
+        };
+        menuEl!.append(button);
+        return button;
+      }
+
+      if (!onShelf) {
+        section("译文样式");
+        const styles = document.createElement("div");
+        styles.className = "styles";
+        menuEl.append(styles);
+        for (const [key, label] of [
+          ["quote", "引用线"],
+          ["blur", "轻触显示"],
+          ["dim", "淡化译文"],
+        ] as const) {
+          const b = item(label, () => {
+            setStyle(key);
+            void chrome.runtime
+              .sendMessage({ lc: "saveStyle", style: key })
+              .catch(() => {});
+          });
+          b.dataset.style = key;
+          styles.append(b);
+        }
+        divider();
+        const brain = section("SideOrb 大脑");
+        const capture = item("保存网页到离线书架", saveOfflinePack, "保存网页资源并翻译全文");
+        const exportFile = item("导出双语文档 (.md)", exportToStudyDeck, "可在 SideOrb「书架 → 导入」中打开");
+        capture.dataset.brain = exportFile.dataset.brain = "required";
+        brain.dataset.brain = "title";
+        item("打开浏览器离线书架", () =>
+          chrome.runtime.sendMessage({ lc: "open", target: "offlineShelf" }),
+        );
+        divider();
+      }
+      section("语境 · Marginway");
+      item("浏览器资料库", () =>
+        chrome.runtime.sendMessage({ lc: "open", target: "library" }),
+        "生词、笔记和复习进度",
+      );
+      item("语境设置", () =>
+        chrome.runtime.sendMessage({ lc: "open", target: "options" }),
+      );
+      item("在本页隐藏", () => {
+        hidden = true;
+        destroy();
+      });
+
       mainBtn = document.createElement("button");
       mainBtn.className = "main";
       mainBtn.type = "button";
-      mainBtn.title = "开关 Marginway 双语对照";
-      mainBtn.onclick = () => void toggle();
-      const more = document.createElement("button");
-      more.className = "more";
-      more.type = "button";
-      more.textContent = "⋯";
-      more.setAttribute("aria-label", "更多双语阅读选项");
-      more.onclick = () => {
-        menuEl!.hidden = !menuEl!.hidden;
+      mainBtn.title = "双语对照";
+      mainBtn.onclick = () => {
+        closeMenu();
+        void toggle();
       };
-      pill.append(mainBtn, more);
+      if (!onShelf) pill.append(mainBtn);
+      pill.append(more);
       stack.append(toastEl, lookupBtn, menuEl, pill);
       sr.append(st, stack);
       document.documentElement.append(host);
       updateFab();
-      void chrome.runtime
-        .sendMessage({ lc: "pageConfig" })
-        .then((r) => {
-          if (!r?.ok || !r.result) return;
-          sideorbConnected = Boolean(r.result.hasSideOrb);
-          if (r.result.translationStyle) setStyle(r.result.translationStyle);
-          const useSideOrb =
-            r.result.translationProvider === "sideorb" ||
-            (r.result.translationProvider === "auto" &&
-              sideorbConnected &&
-              !r.result.hasAiKey);
-          if (useSideOrb) {
-            batchSize = 10;
-            pendingLabel = "SideOrb 本机大脑精翻中…";
-          }
-        })
-        .catch(() => {});
+      const mountedMenu = menuEl;
+      function refreshConfig() {
+        void chrome.runtime
+          .sendMessage({ lc: "pageConfig" })
+          .then((r) => {
+            if (!r?.ok || !r.result || menuEl !== mountedMenu) return;
+            sideorbConnected = Boolean(r.result.hasSideOrb);
+            if (!onShelf) {
+              const needsPairing = r.result.hasSideOrb === false;
+              mountedMenu.querySelector('[data-brain="title"]')!.textContent =
+                needsPairing ? "SideOrb 大脑 · 请先在语境设置中配对" : "SideOrb 大脑";
+              for (const button of mountedMenu.querySelectorAll<HTMLButtonElement>('[data-brain="required"]'))
+                button.disabled = needsPairing;
+            }
+            if (r.result.translationStyle) setStyle(r.result.translationStyle);
+            const useSideOrb =
+              r.result.translationProvider === "sideorb" ||
+              (r.result.translationProvider === "auto" &&
+                sideorbConnected &&
+                !r.result.hasAiKey);
+            batchSize = useSideOrb ? 10 : 4;
+            pendingLabel = useSideOrb ? "SideOrb 大脑翻译中…" : "翻译中…";
+          })
+          .catch(() => {});
+      }
+      refreshConfig();
     }
 
     async function toggle() {
@@ -595,6 +650,8 @@ button{font:inherit;cursor:pointer;border:0;background:transparent;color:#203d36
     }
 
     function destroy() {
+      dismissMenu?.();
+      dismissMenu = undefined;
       active = false;
       clearTranslations();
       if (toastTimer) clearTimeout(toastTimer);

@@ -11,8 +11,8 @@ Status: implemented
 - **整页双语对照（`apps/extension/src/bilingual.ts`）**：通过正文块提取与 `[[MWn]]` 占位符机制保护 KaTeX/MathJax 公式与行内代码，使用 `IntersectionObserver` 按视口懒加载批量翻译，提供 Marginway 森绿引用线、模糊学习模式（点击显示）与柔和弱化三种样式，并在非 YouTube 页面挂载 Shadow DOM 悬浮胶囊。
 - **多翻译引擎与免费兜底（`settings.ts` / `providers.ts`）**：保持默认端点白名单安全约束（不接受任意 URL；SideOrb 地址仅允许 `127.0.0.1` / `localhost` 或 `https://`）；支持 `translationProvider`（`auto | sideorb | google | deepseek | gemini`），可一键配对本机 SideOrb 大脑（`POST /v1/auth/pair` + `POST /v1/translate` 大块批量精翻与服务端缓存），未配对且未填 AI Key 时自动回退免费 Google Translate 接口。
 - **语境卡直连「问 SideOrb」（`common.ts` / `worker.ts`）**：配对 SideOrb 后，划词语境卡显示「问 SideOrb」按钮，直接携带选词与上下文调用本机 SideOrb `/v1/inputs`（`incognito: true`），回答原位展示并支持一键存入 Marginway 学习笔记。
-- **离线阅读包与拾页导出（`bilingual.ts` / `worker.ts` / `page.ts`）**：扩展侧增加有界持久化译文缓存（`marginway_page_cache`，最多 600 段）；悬浮菜单新增「离线保存（保留 3D）」「存双语版到拾页 (.md)」「打开离线书架」，通过 KaTeX `<annotation encoding="application/x-tex">` 还原 `$...$` / `$$...$$` 公式，并通过 `<meta name="marginway-canonical">` 在本地 `/offline/*` 镜像上自动归一原站 URL，避免笔记分裂。
-- **移动端独立存储降级（`local-store.ts` / `worker.ts`）**：无 `connectNative`、Android `auto` 模式或手动选择 `local` 时自动路由至 `chrome.storage.local` 独立库，实现完整 Marginway RPC 协议与 JSON 导出；桌面默认仍走本机 SQLite 桥接，保持既有桌面契约不变。
+- **浏览器离线书架与双语文档（`bilingual.ts` / `worker.ts` / `page.ts`）**：扩展侧增加有界持久化译文缓存（`marginway_page_cache`，最多 600 段）；悬浮菜单新增「保存网页到离线书架」「导出双语文档 (.md)」「打开浏览器离线书架」，通过 KaTeX `<annotation encoding="application/x-tex">` 还原 `$...$` / `$$...$$` 公式，并通过 `<meta name="marginway-canonical">` 在本地 `/offline/*` 镜像上自动归一原站 URL，避免笔记分裂。
+- **移动端独立存储降级（`local-store.ts` / `worker.ts`）**：无 `connectNative`、Android `auto` 模式或手动选择 `local` 时自动路由至 `chrome.storage.local` 独立库，支持资料库所需的本地操作与 JSON 导出；桌面默认仍走本机 SQLite 桥接，保持既有桌面契约不变。
 
 ## 放弃了什么
 

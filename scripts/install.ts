@@ -36,7 +36,7 @@ if (target !== join(media, "extension")) {
     const manifestPath = join(target, "manifest.json");
     if (
       !existsSync(manifestPath) ||
-      !["Marginway · 语境", "语境 Context · 双语学习"].includes(
+      !["语境 · Marginway", "Marginway · 语境", "语境 Context · 双语学习"].includes(
         String(JSON.parse(readFileSync(manifestPath, "utf8")).name),
       )
     )

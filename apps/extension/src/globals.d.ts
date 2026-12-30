@@ -5,6 +5,7 @@ type TranslationStyle = "quote" | "blur" | "dim";
 type StorageMode = "auto" | "native" | "local";
 interface ContextSettings {
   aiApiKey: string;
+  aiKeyProvider: "deepseek" | "gemini" | "unknown";
   supadataApiKey: string;
   aiBaseUrl: string;
   aiModel: string;

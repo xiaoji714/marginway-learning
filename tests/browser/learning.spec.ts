@@ -50,7 +50,7 @@ test("paused video → note → library → Agent writeback, with visual checkpo
   const library = await context.newPage();
   await library.goto(`chrome-extension://${extension}/library.html`);
   await expect(library.locator("#status")).not.toHaveClass(/error/);
-  await library.getByRole("button", { name: "思考笔记", exact: true }).click();
+  await library.getByRole("button", { name: "笔记", exact: true }).click();
   await expect(library.locator("#content")).toContainText(
     "A thought beside the original context.",
   );
@@ -84,9 +84,9 @@ test("library categories and settings keep consistent layout at desktop and narr
     for (const [name, key] of [
       ["学习统计", "stats"],
       ["全部资源", "resources"],
-      ["单词簿", "vocabulary"],
-      ["思考笔记", "notes"],
-      ["今日复习", "review"],
+      ["生词", "vocabulary"],
+      ["笔记", "notes"],
+      ["复习", "review"],
       ["任务状态", "jobs"],
       ["回收站", "trash"],
     ]) {
@@ -119,7 +119,7 @@ test("library edits preserve context, conflicts preserve drafts, deletion can be
   });
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extension}/library.html`);
-  await page.getByRole("button", { name: "思考笔记", exact: true }).click();
+  await page.getByRole("button", { name: "笔记", exact: true }).click();
   await page.getByRole("button", { name: "编辑笔记", exact: true }).click();
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel("笔记内容").fill("My unsaved draft");
@@ -169,10 +169,10 @@ test("library edits preserve context, conflicts preserve drafts, deletion can be
   await dialog.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.locator("#content")).toContainText("Renamed resource");
   expect(cli("records.get", { id: resourceId }).url).toBe(videoUrl);
-  await page.getByRole("button", { name: "单词簿", exact: true }).click();
-  await page.getByRole("button", { name: "编辑单词", exact: true }).click();
+  await page.getByRole("button", { name: "生词", exact: true }).click();
+  await page.getByRole("button", { name: "编辑生词", exact: true }).click();
   dialog = page.getByRole("dialog");
-  await dialog.getByLabel("单词或短语").fill("context");
+  await dialog.getByLabel("生词或短语").fill("context");
   await dialog.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.locator(".word-title")).toHaveText("context");
 });

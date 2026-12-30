@@ -250,3 +250,92 @@ test("AI HTTP errors remain explicit", async () => {
     "503",
   );
 });
+
+test("SideOrb subtitles require pairing and an exact, nonempty result for every anchor", async () => {
+  const content = {
+    segments: [
+      { id: "a", text: "A" },
+      { id: "b", text: "B" },
+    ],
+  };
+  const settings = { translationProvider: "sideorb", aiApiKey: "old-key" };
+  const unpaired = fixture(() => response({}), settings);
+  const failed = await unpaired.ctx.handleTranslateContent(content, "", "", "");
+  expect(failed.error).toContain("在语境设置中配对 SideOrb 大脑");
+  await expect(
+    unpaired.ctx.requestAiCompletion({ messages: [] }),
+  ).rejects.toThrow("SideOrb 大脑");
+  expect(unpaired.calls).toHaveLength(0);
+
+  for (const segments of [
+    [],
+    [
+      { id: "b", text: "乙" },
+      { id: "b", text: "甲" },
+    ],
+    [
+      { id: "b", text: " " },
+      { id: "a", text: "甲" },
+    ],
+    [null, { id: "a", text: "甲" }],
+  ]) {
+    const { ctx, calls } = fixture(() => response({ segments }), {
+      ...settings,
+      sideorbToken: "paired-token",
+    });
+    expect(
+      (await ctx.handleTranslateContent(content, "", "", "")).success,
+    ).toBe(false);
+    expect(calls).toHaveLength(1);
+    expect(JSON.stringify(calls)).not.toContain("old-key");
+  }
+  const { ctx, calls } = fixture(
+    () =>
+      response({
+        segments: [
+          { id: "b", text: "乙" },
+          { id: "a", text: "甲" },
+        ],
+      }),
+    { translationProvider: "auto", sideorbToken: "paired-token" },
+  );
+  const result = await ctx.handleTranslateContent(content, "", "", "");
+  expect(result.translatedContent.segments).toEqual([
+    { id: "a", text: "甲" },
+    { id: "b", text: "乙" },
+  ]);
+  expect(calls[0]!.url).toBe("http://127.0.0.1:8787/v1/translate");
+  expect(calls[0]!.body.headers.Authorization).toBe("Bearer paired-token");
+});
+
+test("unknown and mismatched keys stay local for subtitles, web batches and lookups", async () => {
+  const segments = [{ id: "a", text: "A" }];
+  for (const profile of [
+    { translationProvider: "sideorb" },
+    { translationProvider: "auto", sideorbToken: "old-pairing" },
+    { translationProvider: "deepseek", sideorbToken: "old-pairing" },
+    { translationProvider: "invalid" },
+    { translationProvider: "gemini", aiKeyProvider: "invalid" },
+    { translationProvider: "deepseek", aiKeyProvider: "gemini" },
+    { translationProvider: "gemini", aiKeyProvider: "deepseek" },
+  ]) {
+    const settings: Record<string, string> = {
+      aiApiKey: "synthetic",
+      ...profile,
+    };
+    const { ctx, calls } = fixture(() => response({}), settings);
+    Object.assign(settings, ctx.CONTEXT_SETTINGS.normalize(settings));
+    if (profile.translationProvider === "sideorb")
+      settings.translationProvider = "deepseek";
+    await expect(ctx.requestAiCompletion({ messages: [] })).rejects.toThrow(
+      "密钥",
+    );
+    expect((await ctx.handleTranslateWebBatch(segments, "")).error).toContain(
+      "密钥",
+    );
+    expect(
+      (await ctx.handleTranslateContent({ segments }, "", "", "")).error,
+    ).toContain("密钥");
+    expect(calls).toHaveLength(0);
+  }
+});

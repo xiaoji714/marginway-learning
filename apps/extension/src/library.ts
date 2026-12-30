@@ -5,11 +5,13 @@ let view = "stats",
   detailResource: any = null,
   renderGeneration = 0,
   lastRenderKey = "";
+const revealed = new Set<string>();
+const savingReviews = new Set<string>();
 const views: Record<string, string> = {
   "resources.list": "全部资源",
-  "vocabulary.list": "单词簿",
-  "notes.list": "思考笔记",
-  review: "今日复习",
+  "vocabulary.list": "生词",
+  "notes.list": "笔记",
+  review: "复习",
   "jobs.list": "任务状态",
   stats: "学习统计",
   "trash.list": "回收站",
@@ -39,6 +41,7 @@ function error(e: any) {
   $("status").className = "status error";
 }
 function navigate(next: string, clearQuery = false) {
+  revealed.clear();
   detailResource = null;
   view = next;
   lastRenderKey = "";
@@ -74,7 +77,7 @@ function link(r: any, a?: any) {
       ? `回到视频 ${LC.time(a.start)}`
       : a
         ? "回到原文"
-        : `打开来源 · ${u.hostname.replace(/^www\./, "")}`,
+        : `打开原文 · ${u.hostname.replace(/^www\./, "")}`,
     "source-link",
   );
   l.title = r.title;
@@ -224,7 +227,7 @@ function editDialog(
 }
 const recordNames: Record<string, string> = {
   resource: "资源",
-  vocabulary: "单词",
+  vocabulary: "生词",
   occurrence: "这处语境",
   note: "笔记",
 };
@@ -293,14 +296,14 @@ function editResource(item: any) {
 }
 function editWord(item: any) {
   editDialog(
-    "编辑单词",
+    "编辑生词",
     [
       {
         key: "word",
-        label: "单词或短语",
+        label: "生词或短语",
         value: item.word,
         required: true,
-        maxLength: 300,
+        maxLength: Math.max(300, item.word.length),
       },
     ],
     ({ word }, operationId) =>
@@ -376,7 +379,7 @@ async function noteCard(item: any) {
   if (item.kind === "occurrence") {
     card.append(el("div", item.meaning || "尚未保存释义", "translation"));
     actions.append(
-      button("编辑单词", async () => {
+      button("编辑生词", async () => {
         try {
           editWord(await api("records.get", { id: item.vocabularyId }));
         } catch (e) {
@@ -496,7 +499,7 @@ function activityHeatmap(events: DataRecord[], today = new Date()) {
     detail,
     el(
       "p",
-      `${key(start)} — ${key(end)} · 按本地日期统计你保存的词句、新笔记和复习反馈；编辑不重复计数，含 Agent 代记的用户明确复习反馈；自动翻译与其他 Agent 生成内容不计入。`,
+      `${key(start)} — ${key(end)} · 按本地日期统计收藏、新笔记和复习。仅计入本人记录和本人确认的代记评分。`,
       "muted stats-footnote",
     ),
   );
@@ -513,35 +516,44 @@ async function render() {
   if (help) help.hidden = Boolean(detailResource) || view !== "trash.list";
   if (detailResource) return resourceDetails(detailResource, gen);
   if (view === "stats") {
-    const [s, events] = await Promise.all([api("stats"), all("activity.list")]);
+    const [s, events, due] = await Promise.all([
+      api("stats"),
+      all("activity.list"),
+      api("vocabulary.list", { due: true, limit: 1 }),
+    ]);
     if (gen !== renderGeneration) return;
     lastRenderKey = "";
+    if (!events.length && !Object.values(s).some(Number)) {
+      $("content").replaceChildren($<HTMLTemplateElement>("first-read").content.cloneNode(true));
+      $("status").textContent = "";
+      return;
+    }
     const grid = el("div", null, "stats-grid");
     for (const [k, label] of [
-      ["resource", "学习资源"],
-      ["vocabulary", "收藏词条"],
-      ["note", "思考笔记"],
+      ["resource", "资源"],
+      ["vocabulary", "生词"],
+      ["note", "笔记"],
       ["review", "复习次数"],
-      ["occurrence", "词汇语境"],
+      ["occurrence", "收藏词句"],
       ["translation", "译文段落"],
     ]) {
       const c = el("div", null, "stat");
       c.append(el("div", String(s[k!] || 0), "count"), el("div", label));
       grid.append(c);
     }
-    $("content").replaceChildren(
-      activityHeatmap(events),
-      grid,
-      el(
-        "p",
-        "按本机已保存记录累计；复习次数只统计你实际提交的反馈。",
-        "muted stats-footnote",
-      ),
-    );
+    const summary = el("div", null, "review-summary");
+    if (due.total > 0) {
+      const start = button("开始复习", () => navigate("review", true));
+      start.className = "primary";
+      summary.append(el("strong", `${due.total} 个生词待复习`), start);
+    } else {
+      summary.append(el("span", s.vocabulary ? "暂时没有到期的生词" : "在网页或字幕中划词，收藏后就能在这里复习。"));
+    }
+    $("content").replaceChildren(summary, grid, activityHeatmap(events));
     $("status").textContent = "";
     return;
   }
-  const params = { query: $<HTMLInputElement>("query").value };
+  const params = { query: view === "search" ? $<HTMLInputElement>("query").value.trim() : "" };
   const items = await all(view === "review" ? "vocabulary.list" : view, {
     ...params,
     ...(view === "review" ? { due: true } : {}),
@@ -554,7 +566,7 @@ async function render() {
   ]);
   $("status").textContent =
     view === "review"
-      ? `${items.length} 个待复习词条`
+      ? `待复习 ${items.length} 个`
       : `${items.length} 条记录 · 本机保存`;
   if (
     key === lastRenderKey &&
@@ -647,46 +659,64 @@ async function render() {
       if (!review) {
         const actions = el("div", null, "actions");
         actions.append(
-          button("编辑单词", () => editWord(item)),
+          button("编辑生词", () => editWord(item)),
           deleteButton(item),
         );
         card.append(actions);
       }
       card.append(answer);
       if (review) {
-        const reveal = button("显示答案", () => {
+        const reviewKey = JSON.stringify([item.id, item.revision]);
+        const showAnswer = () => {
+          revealed.add(reviewKey);
           answer.hidden = false;
           reveal.hidden = true;
           ratings.hidden = false;
           for (const [q, text] of quotes) q.textContent = text;
-        });
+        };
+        const reveal = button("查看释义", showAnswer);
         reveal.className = "primary";
         const ratings = el("div", null, "actions review-rating");
         ratings.hidden = true;
-        ratings.append(el("div", "这次记得怎么样？", "muted"));
-        for (const [rating, label] of [
-          ["again", "忘记了"],
-          ["hard", "有点难"],
-          ["good", "记住了"],
-        ])
-          ratings.append(
-            button(label!, async () => {
+        const prompt = el("div", "选一档，安排下次复习", "muted");
+        prompt.setAttribute("role", "status");
+        ratings.append(prompt);
+        for (const [rating, label, next] of [
+          ["again", "忘记", "10 分钟后"],
+          ["hard", "模糊", "1 天后"],
+          ["good", "记得", `${Math.max(2, (item.intervalDays || 1) * 2)} 天后`],
+        ] as const) {
+          const score = button(label, async () => {
+              // A library notification can replace the buttons during a write.
+              if (savingReviews.has(item.id)) return;
+              savingReviews.add(item.id);
               for (const b of ratings.querySelectorAll("button"))
                 b.disabled = true;
+              prompt.textContent = "正在保存…";
               try {
                 await api("reviews.record", {
                   vocabularyId: item.id,
+                  expectedRevision: item.revision,
                   rating,
                   operationId: crypto.randomUUID(),
                 });
-                await render();
+                revealed.delete(reviewKey);
+                card.remove();
+                await render().catch(error);
               } catch (e) {
                 error(e);
+                prompt.textContent = "评分未保存，请重试";
                 for (const b of ratings.querySelectorAll("button"))
                   b.disabled = false;
+              } finally {
+                savingReviews.delete(item.id);
               }
-            }),
-          );
+            });
+          score.dataset.rating = rating;
+          score.append(el("small", next));
+          ratings.append(score);
+        }
+        if (revealed.has(reviewKey)) showAnswer();
         card.append(reveal, ratings);
       }
     } else if (item.kind === "note" || item.kind === "occurrence") {
@@ -767,13 +797,13 @@ async function render() {
   if (!items.length) {
     const copy =
       currentView === "trash.list"
-        ? ["回收站是空的", "删除的资源、单词和笔记会出现在这里，可随时恢复。"]
+        ? ["回收站是空的", "删除的资源、生词和笔记会出现在这里，可随时恢复。"]
         : currentView === "search"
           ? ["没有找到匹配记录", "试试原文里的词、资源名称或分类标签。"]
           : currentView === "review"
             ? [
-                "今天的复习已完成",
-                "之后有词条到期，会出现在这里。也可以去单词簿自由回顾。",
+                "暂时没有到期的生词",
+                "新收藏的生词会出现在这里，也可以随时去生词页回顾。",
               ]
             : currentView === "jobs.list"
               ? [
@@ -788,7 +818,7 @@ async function render() {
                 : currentView === "vocabulary.list"
                   ? [
                       "从遇见一个词开始",
-                      "在网页或双语字幕中划词，翻译后收藏到单词簿。",
+                      "在网页或双语字幕中划词，查看释义后收藏。",
                     ]
                   : [
                       "还没有学习资源",
@@ -859,12 +889,11 @@ for (const b of document.querySelectorAll<HTMLElement>("[data-view]"))
     navigate(b.dataset.view!, true);
   };
 $("search").onclick = () => {
-  detailResource = null;
-  view = "search";
-  render().catch(error);
+  $("query").blur();
+  navigate("search");
 };
 $("query").onkeydown = (e) => {
-  if (e.key === "Enter") $("search").click();
+  if (e.key === "Enter" && !e.isComposing) $("search").click();
 };
 $("settings").onclick = () => call({ lc: "options" });
 $("export").onclick = async () => {

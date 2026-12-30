@@ -1,4 +1,5 @@
 const ai = document.querySelector<HTMLInputElement>("#aiApiKey")!;
+const keyOwner = document.querySelector<HTMLSelectElement>("#aiKeyProvider")!;
 const supadata = document.querySelector<HTMLInputElement>("#supadataApiKey")!;
 const provider = document.querySelector<HTMLSelectElement>(
   "#translationProvider",
@@ -11,71 +12,162 @@ const sideorbPairCode =
 const pairBtn = document.querySelector<HTMLButtonElement>("#pairSideOrb")!;
 const sideorbStatus = document.querySelector<HTMLElement>("#sideorbStatus")!;
 const status = document.querySelector<HTMLElement>("#status")!;
-let currentSideOrbToken = "";
+const fields = document.querySelector("fieldset")!;
+let saved: ContextSettings;
+
+async function readSettings() {
+  const data = await chrome.storage.local.get(CONTEXT_SETTINGS.STORAGE_KEY);
+  return CONTEXT_SETTINGS.normalize(data[CONTEXT_SETTINGS.STORAGE_KEY]);
+}
+
+function updateKeyOwner() {
+  const unchanged = ai.value.trim() === saved.aiApiKey;
+  // An existing key keeps its original destination across provider changes.
+  // Legacy profiles with no recorded owner require an explicit choice.
+  if (unchanged && saved.aiApiKey) {
+    keyOwner.value = saved.aiKeyProvider;
+    keyOwner.disabled = saved.aiKeyProvider !== "unknown";
+  } else if (keyOwner.disabled || !ai.value.trim()) {
+    keyOwner.disabled = false;
+    keyOwner.value = ["deepseek", "gemini"].includes(provider.value)
+      ? provider.value
+      : "unknown";
+  }
+}
+
+function showConnection(settings: ContextSettings) {
+  saved = settings;
+  sideorbUrl.value = saved.sideorbUrl;
+  provider.value = saved.translationProvider;
+  updateKeyOwner();
+  pairBtn.textContent = saved.sideorbToken ? "重新配对" : "配对大脑";
+  sideorbStatus.textContent = saved.sideorbToken ? "已配对" : "未配对";
+}
+
+// The shared normalizer falls back to loopback for malformed settings. Reject
+// invalid edits instead of silently pairing with a different service.
+function serviceAddress() {
+  try {
+    const url = new URL(sideorbUrl.value);
+    if (
+      url.username || url.password || url.search || url.hash || url.pathname !== "/" ||
+      CONTEXT_SETTINGS.normalize({ sideorbUrl: url.href }).sideorbUrl !== url.origin
+    ) throw new Error();
+    return url;
+  } catch {
+    sideorbStatus.textContent = "请填写 HTTPS 或本机 HTTP 地址，只需域名和端口";
+    sideorbUrl.focus();
+    return null;
+  }
+}
+
 document.querySelector("#extensionId")!.textContent = chrome.runtime.id;
 void chrome.storage.local
   .setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })
-  .then(() => chrome.storage.local.get(CONTEXT_SETTINGS.STORAGE_KEY))
-  .then((data) => {
-    const s = CONTEXT_SETTINGS.normalize(data[CONTEXT_SETTINGS.STORAGE_KEY]);
+  .then(readSettings)
+  .then((s) => {
     ai.value = s.aiApiKey;
     supadata.value = s.supadataApiKey;
-    provider.value = s.translationProvider;
     style.value = s.translationStyle;
     storage.value = s.storageMode;
-    sideorbUrl.value = s.sideorbUrl;
-    currentSideOrbToken = s.sideorbToken;
-    sideorbStatus.textContent = currentSideOrbToken
-      ? `已连接（${s.sideorbUrl}）`
-      : "未配对";
+    showConnection(s);
+    fields.disabled = false;
   })
   .catch(() => {
     status.textContent = "读取设置失败，请重新打开设置页";
   });
-pairBtn.addEventListener("click", () => {
-  pairBtn.disabled = true;
-  sideorbStatus.textContent = "正在配对连接 SideOrb…";
-  void chrome.runtime
-    .sendMessage({
-      lc: "pairSideOrb",
-      url: sideorbUrl.value,
-      pairCode: sideorbPairCode.value || "SIDEORB-LOCAL",
-    })
-    .then(async (reply) => {
-      if (!reply?.ok) throw new Error(reply?.error || "配对失败");
-      const data = await chrome.storage.local.get(CONTEXT_SETTINGS.STORAGE_KEY);
-      const s = CONTEXT_SETTINGS.normalize(data[CONTEXT_SETTINGS.STORAGE_KEY]);
-      currentSideOrbToken = s.sideorbToken;
-      sideorbUrl.value = s.sideorbUrl;
-      provider.value = s.translationProvider;
-      sideorbPairCode.value = "";
-      sideorbStatus.textContent = `已连接：${reply.result.label}（${reply.result.url}）`;
-    })
-    .catch((e) => {
-      sideorbStatus.textContent = `连接失败：${e.message}`;
-    })
-    .finally(() => {
-      pairBtn.disabled = false;
-    });
+
+ai.addEventListener("input", updateKeyOwner);
+provider.addEventListener("change", () => {
+  if (!ai.value.trim()) updateKeyOwner();
 });
-document.querySelector("form")!.addEventListener("submit", (event) => {
-  event.preventDefault();
-  void chrome.storage.local
-    .set({
-      [CONTEXT_SETTINGS.STORAGE_KEY]: CONTEXT_SETTINGS.normalize({
-        aiApiKey: ai.value,
-        supadataApiKey: supadata.value,
-        translationProvider: provider.value,
-        translationStyle: style.value,
-        storageMode: storage.value,
-        sideorbUrl: sideorbUrl.value,
-        sideorbToken: currentSideOrbToken,
-      }),
-    })
-    .then(() => {
-      status.textContent = "设置已保存";
-    })
-    .catch(() => {
-      status.textContent = "保存失败，请重试";
+
+sideorbUrl.addEventListener("input", () => {
+  sideorbPairCode.value = "";
+  pairBtn.textContent = "配对大脑";
+  sideorbStatus.textContent = saved.sideorbToken
+    ? "更换地址后需重新配对"
+    : "未配对";
+});
+
+pairBtn.addEventListener("click", async () => {
+  const url = serviceAddress();
+  if (!url) return;
+  const local = ["127.0.0.1", "localhost"].includes(url.hostname);
+  const code = sideorbPairCode.value.trim();
+  if (!local && !code) {
+    sideorbStatus.textContent = "请输入配对码";
+    sideorbPairCode.focus();
+    return;
+  }
+  fields.disabled = true;
+  status.textContent = "";
+  sideorbStatus.textContent = "正在配对…";
+  try {
+    const reply = await chrome.runtime.sendMessage({
+      lc: "pairSideOrb",
+      url: url.origin,
+      pairCode: code || "SIDEORB-LOCAL",
     });
+    if (!reply?.ok) throw new Error();
+    // The worker persists the token and selected provider together.
+    showConnection(await readSettings());
+    sideorbPairCode.value = "";
+  } catch {
+    sideorbStatus.textContent = "配对失败，请检查服务地址和配对码";
+  } finally {
+    fields.disabled = false;
+  }
+});
+
+document.querySelector("form")!.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (fields.disabled) return;
+  status.textContent = "";
+  const url = serviceAddress();
+  if (!url) return;
+  const changed = url.origin !== saved.sideorbUrl;
+  const aiApiKey = ai.value.trim();
+  const keyChanged = aiApiKey !== saved.aiApiKey;
+  const direct = ["gemini", "deepseek"].includes(provider.value);
+  const aiKeyProvider = !keyChanged && saved.aiKeyProvider !== "unknown"
+    ? saved.aiKeyProvider
+    : keyOwner.value;
+  if (
+    aiApiKey && aiKeyProvider === "unknown" &&
+    (keyChanged || direct || provider.value === "auto")
+  ) {
+    status.textContent = "请确认密钥所属服务";
+    keyOwner.closest("details")!.open = true;
+    keyOwner.focus();
+    return;
+  }
+  if (aiApiKey && direct && provider.value !== aiKeyProvider) {
+    status.textContent = "密钥与翻译服务不匹配，请切换服务或更换密钥";
+    ai.closest("details")!.open = true;
+    ai.focus();
+    return;
+  }
+  const next = CONTEXT_SETTINGS.normalize({
+    aiApiKey,
+    aiKeyProvider,
+    supadataApiKey: supadata.value,
+    translationProvider: provider.value,
+    translationStyle: style.value,
+    storageMode: storage.value,
+    sideorbUrl: url.origin,
+    sideorbToken: changed ? "" : saved.sideorbToken,
+  });
+  fields.disabled = true;
+  try {
+    await chrome.storage.local.set({ [CONTEXT_SETTINGS.STORAGE_KEY]: next });
+    status.textContent = changed && saved.sideorbToken
+      ? "设置已保存，请重新配对大脑"
+      : "设置已保存";
+    showConnection(next);
+  } catch {
+    status.textContent = "保存失败，请重试";
+  } finally {
+    fields.disabled = false;
+  }
 });

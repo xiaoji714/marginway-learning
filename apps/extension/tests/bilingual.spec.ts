@@ -216,13 +216,13 @@ test("bilingual controller translates lazily, caches, supports blur mode, dark t
   (sr.querySelector(".lookup") as HTMLButtonElement).click();
   expect(lookedUp).toBe(1);
   const menuBtns = Array.from(sr.querySelectorAll(".menu button")) as HTMLButtonElement[];
-  menuBtns.find((b) => b.textContent === "学习资料库")!.click();
-  menuBtns.find((b) => b.textContent === "翻译与模型设置")!.click();
+  menuBtns.find((b) => b.textContent === "浏览器资料库")!.click();
+  menuBtns.find((b) => b.textContent === "语境设置")!.click();
   expect(sent.some((m) => m.lc === "open" && m.target === "library")).toBe(true);
   expect(sent.some((m) => m.lc === "open" && m.target === "options")).toBe(true);
 
   // Hide FAB action
-  menuBtns.find((b) => b.textContent === "暂时隐藏悬浮球")!.click();
+  menuBtns.find((b) => b.textContent === "在本页隐藏")!.click();
   expect(w.document.getElementById("marginway-fab")).toBeNull();
   ctrl.mount(); // stays hidden
 
@@ -584,38 +584,39 @@ test("bilingual offline capture, StudyDeck Markdown export with KaTeX restoratio
       (b: any) => b.textContent === label,
     ) as HTMLButtonElement;
 
-  menuBtn("打开离线书架").click();
+  menuBtn("打开浏览器离线书架").click();
   expect(sent.some((m) => m.lc === "open" && m.target === "offlineShelf")).toBe(true);
 
   // Save offline success
-  menuBtn("离线保存（保留 3D）").click();
+  menuBtn("保存网页到离线书架").click();
   await tick();
   await tick();
   expect(sent.some((m) => m.lc === "captureOffline" && m.url === "https://hft.md/learn/bayes/")).toBe(true);
 
   // Export StudyDeck (writtenToShared = true)
-  menuBtn("存双语版到拾页 (.md)").click();
+  menuBtn("导出双语文档 (.md)").click();
   await tick();
   await tick();
   expect(exportedPayloads[0].blocks.some((b: any) => b.tag === "MATH" && b.original === "P(A \\mid B)")).toBe(true);
 
   // Export StudyDeck (writtenToShared = false -> triggers window.open download)
   exportMode = "download";
-  menuBtn("存双语版到拾页 (.md)").click();
+  menuBtn("导出双语文档 (.md)").click();
   await tick();
   await tick();
+  expect(sr.querySelector(".toast")!.textContent).toContain("书架 → 导入");
   expect(openedUrls[0]).toContain("/offline/exports/bayes.md");
 
   // Error branches: capture fail, export fail, export throw, missing segment, pretranslate fail
   exportMode = "fail";
-  menuBtn("存双语版到拾页 (.md)").click();
+  menuBtn("导出双语文档 (.md)").click();
   await tick();
   exportMode = "throw";
-  menuBtn("存双语版到拾页 (.md)").click();
+  menuBtn("导出双语文档 (.md)").click();
   await tick();
 
   captureOk = false;
-  menuBtn("离线保存（保留 3D）").click();
+  menuBtn("保存网页到离线书架").click();
   await tick();
 
   // Empty page offline save + export + pretranslate fail without meta canonical
@@ -639,13 +640,14 @@ test("bilingual offline capture, StudyDeck Markdown export with KaTeX restoratio
     Array.from(sr2.querySelectorAll(".menu button")).find((b: any) => b.textContent === label) as HTMLButtonElement;
 
   pretranslateOk = false;
-  btn2("离线保存（保留 3D）").click();
+  btn2("保存网页到离线书架").click();
   await tick();
   await tick();
 
+  expect(sr2.querySelector(".toast")!.textContent).toContain("网页已存到浏览器离线书架。译文未完成");
   pretranslateOk = true;
   includeSegment = false;
-  btn2("存双语版到拾页 (.md)").click(); // missing segment -> translated undefined
+  btn2("导出双语文档 (.md)").click(); // missing segment -> translated undefined
   await tick();
   await tick();
 
@@ -668,11 +670,64 @@ test("bilingual offline capture, StudyDeck Markdown export with KaTeX restoratio
   const sr3 = fZero.w.document.getElementById("marginway-fab")!.shadowRoot!;
   const btn3 = (label: string) =>
     Array.from(sr3.querySelectorAll(".menu button")).find((b: any) => b.textContent === label) as HTMLButtonElement;
-  btn3("离线保存（保留 3D）").click();
+  btn3("保存网页到离线书架").click();
   await tick();
   zeroThrow = true;
-  btn3("离线保存（保留 3D）").click();
+  btn3("保存网页到离线书架").click();
   await tick();
-  btn3("存双语版到拾页 (.md)").click();
+  btn3("导出双语文档 (.md)").click();
   await tick();
+});
+
+
+test("Vivaldi reading menu dismisses cleanly, distinguishes the shelf and protects unpaired exports", async () => {
+  for (const onShelf of [false, true]) {
+    let paired = false;
+    const { w, sent } = makeDom(onShelf ? "<main data-sideorb-shelf data-mw-skip></main>" : "<main></main>", {
+      onMessage: async () => ({ ok: true, result: { hasSideOrb: paired } }),
+    });
+    evaluate(w, "bilingual");
+    const c = w.LC_BILINGUAL.init();
+    c.mount();
+    await tick();
+    const sr = w.document.getElementById("marginway-fab").shadowRoot;
+    const more = sr.querySelector(".more");
+    const menu = sr.querySelector(".menu");
+    more.click();
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(!sr.querySelector(".main")).toBe(onShelf);
+    expect(menu.textContent.includes("打开浏览器离线书架")).toBe(!onShelf);
+    expect(menu.textContent).toContain("浏览器资料库");
+    if (!onShelf) {
+      expect(menu.textContent).toContain("先在语境设置中配对");
+      const gated = menu.querySelectorAll("[data-brain=required]");
+      expect(gated.length).toBe(2);
+      for (const action of gated) action.click();
+      expect(sent.map(m => m.lc)).toEqual(["pageConfig", "pageConfig"]);
+      more.click();
+      paired = true;
+      more.click();
+      await tick();
+      expect(menu.textContent).not.toContain("先在语境设置中配对");
+      for (const action of gated) expect(action.disabled).toBe(false);
+    }
+    more.dispatchEvent(new w.Event("pointerdown", { bubbles: true, composed: true }));
+    w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" }));
+    expect(menu.hidden).toBe(false);
+    w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" }));
+    expect(menu.hidden).toBe(true);
+    more.click();
+    w.document.dispatchEvent(new w.Event("pointerdown"));
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    more.click();
+    more.click();
+    expect(menu.hidden).toBe(true);
+    more.click();
+    c.destroy();
+    w.document.dispatchEvent(new w.Event("pointerdown"));
+    c.destroy();
+    c.mount();
+    c.destroy();
+    await tick();
+  }
 });

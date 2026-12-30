@@ -531,7 +531,7 @@ test("review conceals the word and ratings until answer reveal, and feedback is 
   assert.equal(w.document.querySelector(".review-rating").hidden, true);
   assert.equal(reviews, 0);
   [...w.document.querySelectorAll("button")]
-    .find((b) => b.textContent === "显示答案")
+    .find((b) => b.textContent === "查看释义")
     .click();
   assert.equal(w.document.querySelector(".quote").textContent, a.quote);
   assert.equal(w.document.querySelector(".review-answer").hidden, false);
@@ -674,7 +674,7 @@ test("card freezes selected word and context; only the thought is editable", asy
   const quote = card.querySelector(".lc-quote");
   quote.dispatchEvent(new w.MouseEvent("mouseup", { bubbles: true }));
   [...card.querySelectorAll("button")]
-    .find((b) => b.textContent === "收藏单词")
+    .find((b) => b.textContent === "收藏生词")
     .click();
   await pause(10);
   const saves = writes.filter((m) => m.command === "vocabulary.save");
@@ -759,7 +759,7 @@ test("selection card expresses saved state on the button and removes duplicate c
   collect.click();
   await pause(10);
   assert.equal(collect.disabled, false);
-  assert.equal(collect.textContent, "收藏单词");
+  assert.equal(collect.textContent, "收藏生词");
   assert.equal(
     card.querySelector(".lc-status").textContent,
     "保存失败，请重试",
@@ -788,7 +788,7 @@ test("selection card expresses saved state on the button and removes duplicate c
   await pause(20);
   assert.equal(
     card.querySelector(".lc-word-actions button").textContent,
-    "收藏单词",
+    "收藏生词",
   );
   assert.equal(card.querySelector(".lc-source"), null);
   card.dispose();
@@ -1121,9 +1121,9 @@ test("library edits resources, words, context meanings and notes through the sto
   field("这处语境的释义", "新释义");
   await save();
   assert.equal(run("records.get", { id: o.id }).meaning, "新释义");
-  click("编辑单词");
+  click("编辑生词");
   await pause(10);
-  field("单词或短语", "context");
+  field("生词或短语", "context");
   await save();
   assert.equal(run("records.get", { id: v.id }).word, "context");
   assert.match(w.document.querySelector("#content").textContent, /context/);
@@ -1133,7 +1133,7 @@ test("library edits resources, words, context meanings and notes through the sto
     w.document.querySelector("#content").textContent,
     /查看资源记录/,
   );
-  click("单词簿");
+  click("生词");
   await pause(20);
   assert.match(w.document.querySelector("#content").textContent, /新释义/);
   click("编辑释义");
@@ -1155,7 +1155,7 @@ test("library edits resources, words, context meanings and notes through the sto
     "Draft kept on conflict",
   );
   click("取消");
-  click("思考笔记");
+  click("笔记");
   await pause(20);
   click("编辑笔记");
   field("笔记内容", "Final note");
@@ -1305,14 +1305,14 @@ test("library deletion confirms scope, preserves data on cancel and restores eac
   );
   assert.equal(run("notes.list").total, 0);
   await restore();
-  click("单词簿");
+  click("生词");
   await settle();
-  click("删除单词");
+  click("删除生词");
   assert.match(dialog().textContent, /所有语境及复习记录/);
   await confirm();
   assert.equal(run("vocabulary.list").total, 0);
   await restore();
-  click("单词簿");
+  click("生词");
   await settle();
   click("删除这处语境");
   await confirm();
@@ -1325,7 +1325,7 @@ test("library deletion confirms scope, preserves data on cancel and restores eac
   await restore();
   for (const id of [r.id, v.id, o.id, n.id])
     assert.equal(run("records.get", { id }).deleted, false);
-  click("思考笔记");
+  click("笔记");
   await settle();
   click("删除笔记");
   const fresh = run("records.get", { id: n.id });

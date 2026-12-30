@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Marginway · 语境",
+  "name": "语境 · Marginway",
   "version": "0.2.4",
   "minimum_chrome_version": "116",
-  "description": "从内容出发，让思考延续。",
+  "description": "在原文旁看双语、记生词、写笔记。配对 SideOrb 大脑后，还能选文提问、保存网页或导出双语文档。",
   "permissions": [
     "sidePanel",
     "storage",
@@ -33,7 +33,7 @@
     "default_path": "panel.html"
   },
   "action": {
-    "default_title": "打开 Marginway · 语境",
+    "default_title": "打开 语境 · Marginway",
     "default_icon": {
       "16": "icons/icon16.png",
       "48": "icons/icon48.png",

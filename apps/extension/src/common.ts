@@ -179,7 +179,7 @@
       }
     };
     const collect = icon(
-      button("收藏单词", () =>
+      button("收藏生词", () =>
         busy(collect, async () => {
           if (!selectionText || collected) return;
           const selectedWord = selectionText;
@@ -300,7 +300,7 @@
         busy(askSideOrb, async () => {
           const target = selectionText || anchor.quote;
           const q = note.value.trim() || `请结合上下文解释“${target}”`;
-          result.textContent = "正在请 SideOrb 本机大脑解答…";
+          result.textContent = "SideOrb 大脑正在回答…";
           const r = await call({
             lc: "askSideOrb",
             question: q,
@@ -348,7 +348,7 @@
       collect.textContent = collected
         ? "已收藏"
         : selectionText && !/\s/.test(selectionText)
-          ? "收藏单词"
+          ? "收藏生词"
           : "收藏选中内容";
       collect.disabled = !selectionText || collected;
       collect.dataset.saved = String(collected);
